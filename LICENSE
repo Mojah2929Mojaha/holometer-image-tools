@@ -1,0 +1,11 @@
+Holometer Image Tools is a multi-license repository.
+
+The first-party code in pixel-maker/, sprite-sheet-fixer/ and
+video-frame-tool/ is licensed under GPL-2.0-or-later. See
+LICENSES/GPL-2.0-or-later.txt.
+
+All other first-party code is licensed under the MIT License. See
+LICENSES/MIT.txt.
+
+Third-party components retain their original licenses. See
+THIRD_PARTY_NOTICES.md and any license file stored next to a component.

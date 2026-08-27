@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>動画・連番画像変換 | MP4とPNGを相互変換 | Holometer</title>
+  <meta name="description" content="MP4の全フレームをPNGへ変換し、まとめてZIP保存。無料・登録不要・アップロード不要で、複数画像や画像ZIPからMP4・GIFアニメも作成できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#0647d8">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./styles.css?v=20260824-gif1">
+  <script src="./vendor/ffmpeg.js?v=0.12.15" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="./app.js?v=20260824-gif1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="tool-intro" aria-labelledby="page-title">
+      <p class="tool-eyebrow">VIDEO FRAME TOOL</p>
+      <h1 id="page-title">動画・連番画像変換</h1>
+      <p>全フレームをまとめてZIP保存。連番画像からMP4やGIFアニメも作れます。ファイルはこの端末のブラウザ内だけで処理します。</p>
+    </section>
+
+    <section class="mode-tabs" role="tablist" aria-label="変換方向">
+      <button id="videoTab" type="button" role="tab" aria-selected="true" aria-controls="videoPanel">MP4 → PNG・ZIP</button>
+      <button id="imagesTab" type="button" role="tab" aria-selected="false" aria-controls="imagesPanel">画像 → MP4・GIF</button>
+    </section>
+
+    <section class="tool-panel" id="videoPanel" role="tabpanel" aria-labelledby="videoTab">
+      <div class="panel-heading">
+        <div><span>MP4 TO PNG</span><h2>動画をフレーム画像にする</h2></div>
+        <p>動画内の全フレームを、連番PNGにしてZIPへまとめます。</p>
+      </div>
+      <button class="drop-zone" id="videoDrop" type="button">
+        <span class="drop-icon" aria-hidden="true">▶</span>
+        <strong>MP4を選ぶ</strong>
+        <span>パソコンなら、ここへドロップもできます</span>
+        <small>MP4 / 500MBまで</small>
+      </button>
+      <input id="videoInput" type="file" accept="video/mp4,.mp4" hidden>
+      <div class="selection" id="videoSelection" hidden>
+        <div><b id="videoName">-</b><span id="videoMeta">-</span></div>
+        <button id="videoChange" type="button">選び直す</button>
+      </div>
+      <button class="primary-button" id="extractButton" type="button" disabled>PNGにしてZIP保存</button>
+    </section>
+
+    <section class="tool-panel" id="imagesPanel" role="tabpanel" aria-labelledby="imagesTab" hidden>
+      <div class="panel-heading">
+        <div><span>IMAGES TO ANIMATION</span><h2>連番画像を動画にする</h2></div>
+        <p>画像またはZIP内の画像をファイル名順に並べて、MP4またはGIFアニメを作ります。</p>
+      </div>
+      <button class="drop-zone" id="imagesDrop" type="button">
+        <span class="drop-icon image-icon" aria-hidden="true">▧</span>
+        <strong>画像またはZIPを選ぶ</strong>
+        <span>パソコンなら、ここへドロップもできます</span>
+        <small>PNG・JPG・WebP・ZIP / 1,000枚、合計500MBまで</small>
+      </button>
+      <input id="imagesInput" type="file" accept="image/png,image/jpeg,image/webp,.zip,application/zip" multiple hidden>
+      <div class="selection" id="imagesSelection" hidden>
+        <div><b id="imagesName">-</b><span id="imagesMeta">-</span></div>
+        <button id="imagesChange" type="button">選び直す</button>
+      </div>
+      <div class="movie-settings">
+        <label>フレームレート
+          <select id="fpsSelect">
+            <option value="8">8 fps</option>
+            <option value="12">12 fps</option>
+            <option value="15">15 fps</option>
+            <option value="24" selected>24 fps</option>
+            <option value="30">30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>余白の色</legend>
+          <label><input type="radio" name="background" value="#000000" checked> 黒</label>
+          <label><input type="radio" name="background" value="#ffffff"> 白</label>
+        </fieldset>
+      </div>
+      <div class="movie-output-actions">
+        <button class="primary-button" id="movieButton" type="button" disabled>MP4で保存</button>
+        <button class="primary-button" id="gifButton" type="button" disabled>GIFアニメで保存</button>
+      </div>
+    </section>
+
+    <section class="progress-card" id="progressCard" aria-live="polite" hidden>
+      <div><b id="statusTitle">準備しています</b><span id="statusDetail">変換エンジンを読み込んでいます。</span></div>
+      <progress id="progressBar" max="1" value="0"></progress>
+      <button id="cancelButton" type="button">中止</button>
+    </section>
+
+    <p class="notice" id="notice" role="status" aria-live="polite">初回だけ約32MBを読み込みます。取得量と経過時間は変換中に表示します。</p>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <p class="section-label">HOW TO</p>
+      <h2 id="guide-title">選んで、変換して、保存</h2>
+      <ol>
+        <li><b>ファイルを選ぶ</b><span>MP4を1本、または連番画像・画像ZIPを選びます。</span></li>
+        <li><b>ブラウザ内で変換</b><span>アップロードせず、この端末だけで処理します。</span></li>
+        <li><b>まとめて保存</b><span>PNGはZIP、画像から作った動画はMP4またはGIFアニメで保存します。</span></li>
+      </ol>
+      <p class="guide-note">長い動画や高解像度の画像は、端末のメモリを多く使います。まず短い素材でお試しください。</p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>GPL-2.0-or-later app; see LICENSES.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

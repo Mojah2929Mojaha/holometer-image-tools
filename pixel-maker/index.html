@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ドット絵メーカー | 写真・画像をドット絵に変換 | Holometer</title>
+  <meta name="description" content="写真・イラスト・AI生成のピクセルアート風画像を、グリッドと色数を整理したドット絵へ変換。参考画像の配色も反映でき、PNG・スプライトシート・MP4・GIFアニメで保存できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="theme-color" content="#0146ea">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./pixel-maker.css?v=20260826-workbench1">
+  <script src="./vendor/fflate.js?v=0.8.2" defer></script>
+  <script src="../video-frame-tool/vendor/ffmpeg.js?v=0.12.15" defer></script>
+  <script src="../video-frame-tool/video-encoder.js?v=20260824-gif1" defer></script>
+  <script src="./palette-engine.js?v=20260820-flatarea" defer></script>
+  <script src="./pixel-maker.js?v=20260825-previewux1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="tool-intro" aria-labelledby="page-title">
+      <p class="tool-eyebrow">PIXEL ART CONVERTER</p>
+      <h1 id="page-title"><span>ドット絵</span><span>メーカー</span></h1>
+      <p>写真やイラスト、AI生成画像をドット絵に変換。グリッドと色数を整理して保存できます。</p>
+    </section>
+
+    <div class="maker-layout">
+      <section class="tool-panel preview-panel" aria-labelledby="image-step-title">
+        <div class="panel-title">
+          <div>
+            <span>STEP 1</span>
+            <h2 id="image-step-title">画像を選ぶ</h2>
+          </div>
+          <button class="text-button" id="resetButton" type="button" disabled>最初から</button>
+        </div>
+
+        <div class="pixel-stage" id="pixelStage" aria-label="ドット絵のプレビュー">
+          <canvas id="pixelCanvas" role="img" aria-label="作成中のドット絵" aria-describedby="stageMeta"></canvas>
+          <img class="original-preview" id="originalPreview" alt="元画像のプレビュー" aria-hidden="true">
+          <div class="preview-switch" role="group" aria-label="元画像と変換後を比較">
+            <button type="button" data-preview-mode="after" aria-pressed="true">変換後</button>
+            <button type="button" data-preview-mode="before" aria-pressed="false">元画像</button>
+            <button type="button" data-preview-mode="split" aria-pressed="false">比較</button>
+          </div>
+          <div class="preview-divider" id="previewDivider">
+            <span class="preview-side-label is-before" aria-hidden="true">元画像</span>
+            <span class="preview-side-label is-after" aria-hidden="true">変換後</span>
+            <span class="preview-divider-line" aria-hidden="true"><i></i></span>
+            <input id="previewCompareRange" type="range" min="0" max="100" value="50" aria-label="元画像と変換後の境界位置">
+          </div>
+          <button class="empty-state" id="emptyButton" type="button">
+            <span class="empty-icon" aria-hidden="true">▦</span>
+            <strong>画像・ZIPを選ぶ</strong>
+            <span class="drop-hint">パソコンなら、ここにドロップもできます</span>
+            <small>JPG・PNG・WebP・ZIP / 画像20MB・ZIP150MBまで</small>
+          </button>
+          <p class="stage-meta" id="stageMeta">まだ画像が選ばれていません</p>
+        </div>
+
+        <input id="imageInput" type="file" accept="image/*,.zip,application/zip" hidden>
+        <div class="main-actions">
+          <button class="secondary-button" id="changeImageButton" type="button">画像・ZIPを選ぶ</button>
+          <button class="secondary-button" id="editToggleButton" type="button" hidden>ドットを手直し</button>
+          <div class="save-control">
+            <label for="exportScale">保存サイズ
+              <select id="exportScale">
+                <option value="1">等倍</option>
+                <option value="2">2倍</option>
+                <option value="3">3倍</option>
+                <option value="4">4倍</option>
+                <option value="5">5倍</option>
+                <option value="6">6倍</option>
+                <option value="7">7倍</option>
+                <option value="8">8倍</option>
+                <option value="9">9倍</option>
+                <option value="10">10倍</option>
+              </select>
+            </label>
+            <button class="primary-button" id="saveButton" type="button" disabled>PNGで保存</button>
+          </div>
+        </div>
+        <p class="status-message" id="statusMessage" aria-live="polite"></p>
+        <p class="privacy-note"><strong>選んだ画像そのものは送信しません。</strong>変換はこの端末のブラウザ内で行います。</p>
+
+        <dialog class="pixel-editor-dialog" id="pixelEditorDialog" aria-modal="true" aria-labelledby="pixelEditorTitle" aria-describedby="editorHelp">
+          <div class="editor-shell">
+            <header class="editor-header">
+              <button class="editor-back-button" id="cancelEditButton" type="button">戻る</button>
+              <div>
+                <span>OPTION</span>
+                <h2 id="pixelEditorTitle" tabindex="-1">ドット編集</h2>
+                <p>タップで手直し。ホイールまたは2本指ピンチで拡大できます。</p>
+              </div>
+            </header>
+
+            <div class="editor-workspace">
+              <div class="editor-canvas-scroll" id="editCanvasScroll">
+                <div class="editor-canvas-frame" id="editCanvasFrame">
+                  <canvas id="editCanvas" tabindex="0" role="application" aria-label="ドット編集キャンバス"></canvas>
+                  <span class="edit-cursor" id="editCursor" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="editor-zoom-controls" role="group" aria-label="編集画面の大きさ">
+                <button id="editZoomOutButton" type="button" aria-label="縮小">−</button>
+                <output id="editZoomValue" aria-live="polite">100%</output>
+                <button id="editFitButton" type="button" aria-label="画像全体を表示" aria-pressed="true">全体</button>
+                <button id="editZoomInButton" type="button" aria-label="拡大">＋</button>
+              </div>
+            </div>
+
+            <div class="editor-controls">
+              <fieldset class="editor-color-fieldset">
+                <legend>この画像の色</legend>
+                <div class="editor-color-row">
+                  <div class="editor-palette" id="editPalette" role="radiogroup" aria-label="塗る色"></div>
+                  <label class="editor-custom-color">
+                    <input id="editColorInput" type="color" value="#0146ea" aria-label="好きな色を選ぶ">
+                    <span>好きな色</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="editor-tool-row" role="group" aria-label="編集ツール">
+                <button id="paintEditButton" type="button" aria-pressed="true">塗る</button>
+                <button id="fillEditButton" type="button" aria-pressed="false">面を塗る</button>
+                <button id="eraseEditButton" type="button" aria-pressed="false">消す</button>
+                <button id="fillEraseEditButton" type="button" aria-pressed="false">面を消す</button>
+                <button id="colorEraseEditButton" type="button" aria-pressed="false">この色を消す</button>
+                <button id="panEditButton" type="button" aria-pressed="false">移動</button>
+                <button id="undoEditButton" type="button" disabled>1つ戻す</button>
+                <button id="redoEditButton" type="button" disabled>やり直す</button>
+              </div>
+              <p class="editor-help" id="editorHelp">タップまたはなぞって塗れます。</p>
+              <p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p>
+              <button class="editor-finish-button" id="finishEditButton" type="button">編集を終える</button>
+            </div>
+
+            <div class="editor-discard" id="editorDiscard" role="alertdialog" aria-modal="true" aria-labelledby="discardTitle" aria-describedby="discardText" hidden>
+              <div>
+                <h3 id="discardTitle">編集内容を破棄しますか？</h3>
+                <p id="discardText">戻ると、今回の手直しは消えます。</p>
+                <div>
+                  <button class="primary-button" id="continueEditButton" type="button">編集を続ける</button>
+                  <button class="secondary-button" id="discardEditButton" type="button">変更を破棄</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </dialog>
+      </section>
+
+      <div class="settings-column">
+      <section class="tool-panel settings-panel is-waiting" id="settingsPanel" aria-labelledby="style-step-title">
+        <div class="panel-title">
+          <div>
+            <span>STEP 2</span>
+            <h2 id="style-step-title">仕上がりを選ぶ</h2>
+          </div>
+        </div>
+
+        <div class="edited-note" id="editedNote" hidden>
+          <p><strong>手直し済みです。</strong>設定を変えると手直し内容はリセットされます。残したい場合は先にPNGで保存してください。</p>
+          <button class="text-button" id="returnSettingsButton" type="button">手直しをリセット</button>
+        </div>
+
+        <div class="style-grid" role="group" aria-label="仕上がり">
+          <button class="style-button" type="button" data-style="craft" aria-pressed="true">
+            <i class="style-swatch swatch-craft" aria-hidden="true"></i>
+            <span><b>手打ちドット風</b><small>細い線と差し色を残し、色ムラを整理</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="auto" aria-pressed="false">
+            <i class="style-swatch swatch-auto" aria-hidden="true"></i>
+            <span><b>ピクセルアート</b><small>初期設定・ドットの大きさと色を自動調整</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="refine" aria-pressed="false">
+            <i class="style-swatch swatch-auto" aria-hidden="true"></i>
+            <span><b>AIピクセルアートを補正</b><small>崩れた格子を揃え、近い色をまとめる</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="photo" aria-pressed="false">
+            <i class="style-swatch swatch-photo" aria-hidden="true"></i>
+            <span><b>写真の色</b><small>元の色を多めに残す</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="native" aria-pressed="false">
+            <i class="style-swatch swatch-native" aria-hidden="true"></i>
+            <span><b>減色なし</b><small>色数を減らさず、そのままドット化</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="two-tone" aria-pressed="false">
+            <i class="style-swatch swatch-two-tone" aria-hidden="true"></i>
+            <span><b>2色</b><small>すっきりした印刷風</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="game" aria-pressed="false">
+            <i class="style-swatch swatch-game" aria-hidden="true"></i>
+            <span><b>ゲーム機風</b><small>GB・FC・SFCの色に合わせる</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="retro" aria-pressed="false">
+            <i class="style-swatch swatch-retro" aria-hidden="true"></i>
+            <span><b>レトロカラー</b><small>明るい8色</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="custom" aria-pressed="false">
+            <i class="style-swatch swatch-custom" aria-hidden="true"></i>
+            <span><b>好きな8色</b><small>色を自分で決める</small></span>
+          </button>
+          <button class="style-button" id="referenceStyleButton" type="button" data-style="reference" aria-pressed="false" disabled>
+            <i class="style-swatch swatch-reference" aria-hidden="true"></i>
+            <span><b>参考画像の色</b><small>別のドット絵から配色を借りる</small></span>
+          </button>
+        </div>
+        <p class="setting-note" id="styleHelp">細い線や差し色を残しながら、近い色の浮いた1ドットと色ムラを控えめにまとめます。</p>
+
+        <details class="advanced-settings reference-settings" id="referenceSettings">
+          <summary>参考画像からスタイルを借りる</summary>
+          <p>好きなドット絵から配色を抽出します。規則的な格子を検出できた時は、ドットの大きさも合わせられます。</p>
+          <div class="reference-actions">
+            <button class="secondary-button" id="referenceImageButton" type="button">参考画像を選ぶ</button>
+            <button class="primary-button" id="referenceApplyButton" type="button" disabled>このスタイルを使う</button>
+          </div>
+          <input id="referenceImageInput" type="file" accept="image/*" hidden>
+          <div class="reference-result" id="referenceResult" hidden>
+            <img id="referencePreview" alt="選んだ参考画像" width="72" height="72">
+            <div>
+              <strong id="referenceSummary"></strong>
+              <div class="reference-palette" id="referencePalettePreview" aria-label="参考画像から抽出した配色"></div>
+              <label class="reference-size-option">
+                <input id="referenceSizeToggle" type="checkbox" checked>
+                <span>検出できた時はドットの大きさも使う</span>
+              </label>
+            </div>
+          </div>
+          <p class="reference-status" id="referenceStatus" role="status" aria-live="polite"></p>
+        </details>
+
+        <div class="section-rule" aria-hidden="true"></div>
+
+        <div class="panel-title compact">
+          <div>
+            <span>STEP 3</span>
+            <h2>粗さと色を調整</h2>
+          </div>
+        </div>
+
+        <label class="range-field" for="pixelSize">
+          <span><b>ドットの大きさ</b><output id="pixelSizeOut">8 px</output></span>
+          <input id="pixelSize" type="range" min="1" max="72" step="0.5" value="8">
+          <small><span>細かい</span><span>粗い</span></small>
+        </label>
+
+        <fieldset class="simple-fieldset">
+          <legend>出力サイズ</legend>
+          <div class="segment-grid output-size-grid" role="group" aria-label="出力するドット数">
+            <button type="button" data-output-dots="0" aria-pressed="true">おまかせ</button>
+            <button type="button" data-output-dots="16" aria-pressed="false">16</button>
+            <button type="button" data-output-dots="32" aria-pressed="false">32</button>
+            <button type="button" data-output-dots="64" aria-pressed="false">64</button>
+            <button type="button" data-output-dots="128" aria-pressed="false">128</button>
+            <button type="button" data-output-dots="256" aria-pressed="false">256</button>
+            <button type="button" data-output-dots="512" aria-pressed="false">512</button>
+          </div>
+          <small>長辺のドット数を決めます。縦横比はそのままです。16・32ドットでは、小さなアイコン向けに半透明の輪郭も整理します。</small>
+        </fieldset>
+
+        <label class="select-field conditional-settings" for="directSamplingMode" id="directSamplingSettings" hidden>
+          <span><b>1ドットの色</b></span>
+          <select id="directSamplingMode">
+            <option value="dominant" selected>最頻色（おすすめ）</option>
+            <option value="center">中央の1色</option>
+            <option value="average">平均色</option>
+            <option value="median">中央値</option>
+          </select>
+          <small>出力サイズを選んだ時、元画像のどの色を1ドットにするか決めます。</small>
+        </label>
+
+        <fieldset class="simple-fieldset">
+          <legend>グリッドの決め方</legend>
+          <div class="segment-grid two" role="group" aria-label="疑似ドット絵の格子を揃える">
+            <button type="button" data-grid-snap="off" aria-pressed="false">サイズを指定</button>
+            <button type="button" data-grid-snap="auto" aria-pressed="true">グリッド検出</button>
+          </div>
+          <small id="gridSnapStatus">画像を選ぶと元のドット間隔を検出します。検出後もスライダーで調整できます。</small>
+          <button class="palette-copy-button" id="gridSuggestButton" type="button" hidden>検出値で試す</button>
+        </fieldset>
+
+        <fieldset class="simple-fieldset" id="cellColorSettings">
+          <legend>格子セルの色</legend>
+          <div class="segment-grid two" role="group" aria-label="格子セルの色の拾い方">
+            <button type="button" data-cell-color="palette" aria-pressed="true">形を優先</button>
+            <button type="button" data-cell-color="source" aria-pressed="false">元の色を優先</button>
+          </div>
+          <small>元の色を優先すると、格子の形は変えずに、肌や淡い色を元画像から拾い直します。</small>
+        </fieldset>
+
+        <fieldset class="control-block">
+          <legend>背景</legend>
+          <div class="segment-grid two" role="group" aria-label="背景の扱い">
+            <button type="button" data-bg-remove="keep" aria-pressed="true">残す</button>
+            <button type="button" data-bg-remove="auto" aria-pressed="false">自動で透過</button>
+          </div>
+          <small>ベタ塗りの背景を外周からたどって透明にします。閉じた場所（目の中など）は残ります。</small>
+        </fieldset>
+
+        <label class="select-field" for="colorCount">
+          <span><b>色の数</b><output id="colorCountOut">16色</output></span>
+          <select id="colorCount">
+            <option value="4">4色</option>
+            <option value="8">8色</option>
+            <option value="16" selected>16色</option>
+            <option value="32">32色</option>
+            <option value="64">64色</option>
+            <option value="128">128色</option>
+            <option value="256">256色</option>
+            <option value="512">512色</option>
+          </select>
+          <small>少ないほどレトロに、多いほど写真に近くなります。</small>
+        </label>
+
+        <div class="palette-row" aria-label="使う色">
+          <span>使う色</span>
+          <div class="palette-preview" id="palettePreview"></div>
+          <div class="palette-row-footer">
+            <small id="paletteStatus">4色の固定配色です</small>
+            <button class="palette-copy-button" id="paletteCopyButton" type="button">色コードをコピー</button>
+            <button class="palette-copy-button" id="paletteExportButton" type="button">.GPLを書き出し</button>
+            <button class="palette-copy-button" id="palettePngButton" type="button">.PNGを書き出し</button>
+          </div>
+        </div>
+
+        <fieldset class="simple-fieldset">
+          <legend>細部の色を残す</legend>
+          <div class="segment-grid two" role="group" aria-label="小さなアクセント色を残す">
+            <button type="button" data-accent-keep="off" aria-pressed="false">なし</button>
+            <button type="button" data-accent-keep="on" aria-pressed="true">残す</button>
+          </div>
+          <small>目、ハイライト、細いラインなど、面積の小さい色を優先して残します。色ノイズが増える時は「なし」。</small>
+        </fieldset>
+
+        <fieldset class="simple-fieldset">
+          <legend>色の優先</legend>
+          <div class="segment-grid two" role="group" aria-label="肌に近い色を優先する">
+            <button type="button" data-skin-tone="off" aria-pressed="true">バランス</button>
+            <button type="button" data-skin-tone="on" aria-pressed="false">肌色を優先</button>
+          </div>
+          <small>人物イラスト向け。肌に近い暖色を1色残しやすくします。ベージュやオレンジも選ばれることがあります。</small>
+        </fieldset>
+
+        <fieldset class="simple-fieldset">
+          <legend>ベタ塗りの色ムラを減らす</legend>
+          <div class="segment-grid three" role="group" aria-label="近い色をまとめる強さ">
+            <button type="button" data-flat-fill="off" aria-pressed="false">なし</button>
+            <button type="button" data-flat-fill="soft" aria-pressed="true">少し</button>
+            <button type="button" data-flat-fill="strong" aria-pressed="false">強め</button>
+          </div>
+          <small>JPEG圧縮などで増えた近い色をまとめます。影まで消える時は「少し」か「なし」へ戻してください。</small>
+        </fieldset>
+
+        <div class="conditional-settings" id="twoToneSettings" hidden>
+          <h3>2色を決める</h3>
+          <div class="color-field-grid">
+            <label><span>暗い色</span><input id="inkColor" type="color" value="#0146ea"></label>
+            <label><span>明るい色</span><input id="paperColor" type="color" value="#f5f7fb"></label>
+          </div>
+          <label class="range-field" for="toneThreshold">
+            <span><b>暗い部分の広さ</b><output id="toneThresholdOut">58%</output></span>
+            <input id="toneThreshold" type="range" min="20" max="80" value="58">
+          </label>
+          <fieldset class="simple-fieldset">
+            <legend>背景</legend>
+            <div class="segment-grid two" role="group" aria-label="2色画像の背景">
+              <button type="button" data-background="paper" aria-pressed="true">明るい色</button>
+              <button type="button" data-background="transparent" aria-pressed="false">透明</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="conditional-settings" id="gameSettings" hidden>
+          <h3>ゲーム機を選ぶ</h3>
+          <div class="segment-grid three" role="group" aria-label="ゲーム機">
+            <button type="button" data-game-hardware="gb" aria-pressed="true" aria-label="ゲームボーイ">GB</button>
+            <button type="button" data-game-hardware="fc" aria-pressed="false" aria-label="ファミコン">FC</button>
+            <button type="button" data-game-hardware="sfc" aria-pressed="false" aria-label="スーパーファミコン">SFC</button>
+          </div>
+          <p class="setting-note">実機で使える色に合わせるだけの簡易版です。1画面あたりの色数制限までは再現しません。</p>
+        </div>
+
+        <div class="conditional-settings" id="customSettings" hidden>
+          <h3>使いたい8色</h3>
+          <div class="custom-colors">
+            <input type="color" value="#08142e" aria-label="好きな色1">
+            <input type="color" value="#0146ea" aria-label="好きな色2">
+            <input type="color" value="#33b8ff" aria-label="好きな色3">
+            <input type="color" value="#2fbf71" aria-label="好きな色4">
+            <input type="color" value="#ffd166" aria-label="好きな色5">
+            <input type="color" value="#ff6b9c" aria-label="好きな色6">
+            <input type="color" value="#a56bff" aria-label="好きな色7">
+            <input type="color" value="#f7f9ff" aria-label="好きな色8">
+          </div>
+        </div>
+
+        <fieldset class="simple-fieldset" id="outlineSettings">
+          <legend>境界線</legend>
+          <div class="segment-grid three" role="group" aria-label="境界線">
+            <button type="button" data-outline="off" aria-pressed="false">なし</button>
+            <button type="button" data-outline="dark" aria-pressed="true">暗い色</button>
+            <button type="button" data-outline="black" aria-pressed="false">黒</button>
+          </div>
+        </fieldset>
+
+        <details class="advanced-settings">
+          <summary>もう少し調整する</summary>
+          <p>最初は触らなくても大丈夫です。</p>
+
+          <fieldset class="simple-fieldset">
+            <legend>色の境目をなじませる</legend>
+            <div class="segment-grid three" role="group" aria-label="色のなじませ方">
+              <button type="button" data-dither="off" aria-pressed="true">なし</button>
+              <button type="button" data-dither="soft" aria-pressed="false">少し</button>
+              <button type="button" data-dither="hard" aria-pressed="false">しっかり</button>
+            </div>
+            <small>点の模様を加え、少ない色でも中間の色に見せます。</small>
+          </fieldset>
+
+          <label class="range-field" for="saturationBoost">
+            <span><b>色をあざやかに</b><output id="saturationOut">0%</output></span>
+            <input id="saturationBoost" type="range" min="0" max="100" value="0">
+          </label>
+
+          <label class="range-field" for="contrastBoost">
+            <span><b>明暗をはっきり</b><output id="contrastOut">0%</output></span>
+            <input id="contrastBoost" type="range" min="0" max="100" value="0">
+          </label>
+
+          <label class="range-field" for="edgeBoost">
+            <span><b>細部をくっきり</b><output id="edgeOut">100%</output></span>
+            <input id="edgeBoost" type="range" min="0" max="100" value="100">
+          </label>
+        </details>
+
+        <details class="advanced-settings preset-settings">
+          <summary>この設定を端末に保存</summary>
+          <p>よく使う設定を3つまで、このブラウザだけに保存できます。画像は保存しません。</p>
+          <div class="preset-grid">
+            <div class="preset-row">
+              <button type="button" data-preset-load="1" disabled>設定1・空き</button>
+              <button type="button" data-preset-save="1">保存</button>
+              <button type="button" data-preset-clear="1" aria-label="設定1を消去" disabled>消去</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" data-preset-load="2" disabled>設定2・空き</button>
+              <button type="button" data-preset-save="2">保存</button>
+              <button type="button" data-preset-clear="2" aria-label="設定2を消去" disabled>消去</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" data-preset-load="3" disabled>設定3・空き</button>
+              <button type="button" data-preset-save="3">保存</button>
+              <button type="button" data-preset-clear="3" aria-label="設定3を消去" disabled>消去</button>
+            </div>
+          </div>
+          <p class="preset-status" id="presetStatus" role="status" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section class="batch-panel" aria-labelledby="batch-title">
+        <div class="batch-heading">
+          <div>
+            <span>まとめて変換</span>
+            <h3 id="batch-title">ZIPを同じ設定で書き出す</h3>
+          </div>
+          <output id="batchCount">0枚</output>
+        </div>
+        <p>ZIP内の画像を読み込み、先頭画像で決めた設定をすべてに適用します。PNG一括保存・スプライトシート・MP4・GIFアニメを選べます。</p>
+        <div class="batch-actions">
+          <button class="secondary-button" id="zipLoadButton" type="button">ZIPを選ぶ</button>
+          <button class="primary-button" id="zipExportButton" type="button" disabled>まとめてPNG保存</button>
+        </div>
+        <div class="sprite-actions">
+          <label for="spriteColumns">スプライトシート</label>
+          <select id="spriteColumns"><option value="auto">列数を自動</option><option value="1">1列</option><option value="2">2列</option><option value="4">4列</option><option value="8">8列</option></select>
+          <button class="secondary-button" id="spriteExportButton" type="button" disabled>1枚に並べて保存</button>
+        </div>
+        <div class="preview-movie-actions" aria-label="ZIP画像の動画書き出し設定">
+          <div class="preview-movie-heading">
+            <strong>動画・GIF</strong>
+            <span>同じ設定でMP4・GIFにします</span>
+          </div>
+          <div class="movie-actions">
+            <label for="batchMovieFps">動画</label>
+            <select id="batchMovieFps" aria-label="動画のフレームレート"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select>
+            <select id="batchMovieBackground" aria-label="動画の余白色"><option value="#000000">余白：黒</option><option value="#ffffff">余白：白</option></select>
+            <button class="secondary-button" id="batchMovieButton" type="button" disabled>MP4で保存</button>
+            <button class="secondary-button" id="batchGifButton" type="button" disabled>GIFアニメで保存</button>
+          </div>
+          <p class="movie-note">動画変換の初回だけ、約32MBのエンジンを読み込みます。</p>
+        </div>
+        <progress id="batchProgress" max="1" value="0" hidden></progress>
+        <p class="batch-status" id="batchStatus" aria-live="polite">PNG・JPEG・WebP・GIF・BMPを最大250枚まで。GIFは先頭フレームを使います。</p>
+        <input id="zipInput" type="file" accept=".zip,application/zip" hidden>
+      </section>
+      <section class="conversion-stats" id="conversionStats" aria-labelledby="conversionStatsTitle" hidden>
+        <div class="conversion-stats-heading">
+          <span>変換結果</span>
+          <h3 id="conversionStatsTitle">ドット絵データを確認</h3>
+        </div>
+        <dl>
+          <div><dt>論理サイズ</dt><dd id="logicalSizeStat">-</dd></div>
+          <div><dt>使用色</dt><dd id="actualColorsStat">-</dd></div>
+          <div><dt>8×8タイル</dt><dd id="tileGridStat">-</dd></div>
+          <div><dt>ユニークタイル</dt><dd id="uniqueTilesStat">-</dd></div>
+        </dl>
+        <p>同じ8×8ドットの絵柄は1枚として数えます。ゲーム用素材へ整える時の目安です。</p>
+      </section>
+      </div>
+    </div>
+
+    <section class="guide-section" aria-labelledby="guide-title">
+      <div class="guide-heading">
+        <p class="tool-eyebrow">使い方</p>
+        <h2 id="guide-title">ピクセルアートに変換して保存する</h2>
+      </div>
+      <ol class="guide-steps">
+        <li><span>1</span><div><b>画像・ZIPを選ぶ</b><p>写真やイラストを1枚、または複数画像をまとめたZIPを選びます。パソコンではドラッグ＆ドロップも使えます。</p></div></li>
+        <li><span>2</span><div><b>仕上がりを選ぶ</b><p>崩れた格子を直すなら「AIピクセルアートを補正」、色ムラも減らすなら「手打ちドット風」を選びます。好きなドット絵の配色へ寄せる時は、参考画像からスタイルを借りられます。</p></div></li>
+        <li><span>3</span><div><b>比較して保存</b><p>プレビュー上の「変換後／元画像」で違いを確認します。複数画像はPNGのZIP、スプライトシート、MP4、GIFアニメへ書き出せます。</p></div></li>
+      </ol>
+
+      <div class="faq-list">
+        <details><summary>選んだ画像はサーバーへ送られますか？</summary><p>画像の読み込み、変換、PNG作成はブラウザ内で行います。選んだ画像そのものをサーバーへ送る処理はありません。</p></details>
+        <details><summary>きれいなドット絵にするコツは？</summary><p>崩れた格子を直す時は「AIピクセルアートを補正」、近い色の浮いた点や色ムラまで控えめにまとめる時は「手打ちドット風」を試してください。</p></details>
+        <details><summary>「サイズを指定」と「グリッド検出」で形が変わるのはなぜ？</summary><p>「サイズを指定」は選んだ大きさへ画像全体を縮小します。「グリッド検出」は画像内のドット間隔と開始位置を推定し、各セルの代表色でグリッドを組み直します。そのため、にじみや細線がある画像では輪郭が少し変わることがあります。検出後も「ドットの大きさ」で補正できます。形を優先する時は「サイズを指定」を使ってください。</p></details>
+        <details><summary>AI生成のピクセルアート風画像も変換できますか？</summary><p>できます。色面を仮に整理してから縦横の境界周期を検出し、不揃いなセルを一定の格子へ揃えます。その後に指定した色数へ変換し、必要なら1ドットずつ手直しできます。</p></details>
+        <details><summary>参考画像を選ぶと何が反映されますか？</summary><p>参考画像から抽出した配色だけを変換に使います。規則的なドット格子を検出できた場合は、ドットの大きさも選んで反映できます。参考画像の形や内容を合成する処理はありません。</p></details>
+        <details><summary>ファミコンやスーファミ風にもできますか？</summary><p>「レトロカラー」を選ぶと、ファミコンやスーファミ（スーパーファミコン）の時代を思わせる、明るいレトロゲーム風に仕上がります。実機の色や表示を再現するものではありません。</p></details>
+        <details><summary>変換したドットを手直しできますか？</summary><p>できます。「ドットを手直し」を開き、色を選んでタップまたはなぞってください。消しゴムや「1つ戻す」も使えます。</p></details>
+        <details><summary>元画像と見比べられますか？</summary><p>プレビュー右上の「変換後／元画像」で切り替えられます。元画像へ切り替えても変換設定や手直し内容は消えません。</p></details>
+        <details><summary>背景が透明なPNGも使えますか？</summary><p>使えます。通常は元画像の透明部分を残して保存できます。「2色」で透明にしたい時は、背景の「透明」を選んでください。手直しの「消す」でも透明なドットを作れます。</p></details>
+        <details><summary>スマートフォンでも使えますか？</summary><p>使えます。端末によっては保存時に共有メニューが開くので、「画像を保存」または「ファイルに保存」を選んでください。</p></details>
+        <details><summary>複数の画像を同じ設定で変換できますか？</summary><p>できます。画像をZIPにまとめて読み込み、先頭画像で仕上がりを確認します。その後、PNGのZIP・スプライトシート・MP4・GIFアニメから保存形式を選べます。処理はブラウザ内で行われます。</p></details>
+      </div>
+      <p class="setting-note">格子検出から減色へ進む処理順は、Hugo Duprez氏の<a href="https://www.spritefusion.com/pixel-snapper" rel="noopener noreferrer">Sprite Fusion Pixel Snapper</a>を参考にしています。面積の小さい差し色を残す操作思想は、<a href="https://www.raky.net/color-quantizer/" rel="noopener noreferrer">Raky 画像減色ツール</a>も参考にしました。UIと変換処理はHolometer向けに独自実装しています。</p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>GPL-2.0-or-later app; see LICENSES.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pixel Art Converter — Image to Pixel Art, PNG, GIF & MP4 | Holometer</title>
+  <meta name="description" content="Convert photos, illustrations and AI-generated images into clean pixel art. Reuse colors from a reference image, then export PNGs, sprite sheets, MP4 and animated GIF files without uploading your images.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <meta name="theme-color" content="#0146ea">
+  <link rel="stylesheet" href="../../assets/open-source.css">
+  <link rel="stylesheet" href="../pixel-maker.css?v=20260826-workbench1">
+  <script src="../vendor/fflate.js?v=0.8.2" defer></script>
+  <script src="../../video-frame-tool/vendor/ffmpeg.js?v=0.12.15" defer></script>
+  <script src="../../video-frame-tool/en/video-encoder.js?v=20260825-en1" defer></script>
+  <script src="../palette-engine.js?v=20260820-flatarea" defer></script>
+  <script src="./pixel-maker.js?v=20260825-en-style-ref1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="Choose a tool">
+      <a href="../../pixel-maker/">Pixel</a><a href="../../pixel-mosaic/">Mosaic</a><a href="../../color-cleaner/">Colors</a><a href="../../video-frame-tool/">Video / Frames</a><a href="../../pattern-maker/">Patterns</a><a href="../../splash-maker/">Splash</a><a href="../../sprite-sheet-fixer/">Sprites</a><a href="../../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="tool-intro" aria-labelledby="page-title">
+      <p class="tool-eyebrow">PIXEL ART CONVERTER</p>
+      <h1 id="page-title"><span>Pixel Art</span><span>Converter</span></h1>
+      <p>Turn photos, illustrations and AI-generated images into clean pixel art. Everything runs locally in your browser.</p>
+    </section>
+
+    <div class="maker-layout">
+      <section class="tool-panel preview-panel" aria-labelledby="image-step-title">
+        <div class="panel-title">
+          <div>
+            <span>STEP 1</span>
+            <h2 id="image-step-title">Choose an image</h2>
+          </div>
+          <button class="text-button" id="resetButton" type="button" disabled>Reset</button>
+        </div>
+
+        <div class="pixel-stage" id="pixelStage" aria-label="Pixel art preview">
+          <canvas id="pixelCanvas" role="img" aria-label="Generated pixel art" aria-describedby="stageMeta"></canvas>
+          <img class="original-preview" id="originalPreview" alt="Original image preview" aria-hidden="true">
+          <div class="preview-switch" role="group" aria-label="Compare result and original">
+            <button type="button" data-preview-mode="after" aria-pressed="true">Result</button>
+            <button type="button" data-preview-mode="before" aria-pressed="false">Original</button>
+          </div>
+          <button class="empty-state" id="emptyButton" type="button">
+            <span class="empty-icon" aria-hidden="true">▦</span>
+            <strong>Choose image or ZIP</strong>
+            <span class="drop-hint">You can also drop a file here</span>
+            <small>JPG, PNG, WebP or ZIP / images up to 20MB, ZIP up to 150MB</small>
+          </button>
+          <p class="stage-meta" id="stageMeta">No image selected yet</p>
+        </div>
+
+        <input id="imageInput" type="file" accept="image/*,.zip,application/zip" hidden>
+        <div class="main-actions">
+          <button class="secondary-button" id="changeImageButton" type="button">Choose image or ZIP</button>
+          <button class="secondary-button" id="editToggleButton" type="button" hidden>Edit pixels</button>
+          <div class="save-control">
+            <label for="exportScale">Export scale
+              <select id="exportScale">
+                <option value="1">1×</option>
+                <option value="2">2×</option>
+                <option value="3">3×</option>
+                <option value="4">4×</option>
+                <option value="5">5×</option>
+                <option value="6">6×</option>
+                <option value="7">7×</option>
+                <option value="8">8×</option>
+                <option value="9">9×</option>
+                <option value="10">10×</option>
+              </select>
+            </label>
+            <button class="primary-button" id="saveButton" type="button" disabled>Save PNG</button>
+          </div>
+        </div>
+        <div class="preview-movie-actions" aria-label="Video export settings for ZIP images">
+          <div class="preview-movie-heading">
+            <strong>ZIP to animation</strong>
+            <span>Export MP4 or GIF with the same settings</span>
+          </div>
+          <div class="movie-actions">
+            <label for="batchMovieFps">Animation</label>
+            <select id="batchMovieFps" aria-label="Animation frame rate"><option value="8">8 fps</option><option value="12" selected>12 fps</option><option value="15">15 fps</option><option value="24">24 fps</option><option value="30">30 fps</option><option value="60">60 fps</option></select>
+            <select id="batchMovieBackground" aria-label="Animation background color"><option value="#000000">Background: black</option><option value="#ffffff">Background: white</option></select>
+            <button class="secondary-button" id="batchMovieButton" type="button" disabled>Save MP4</button>
+            <button class="secondary-button" id="batchGifButton" type="button" disabled>Save animated GIF</button>
+          </div>
+          <p class="movie-note">The first video export loads an approximately 32MB encoding engine.</p>
+        </div>
+        <p class="status-message" id="statusMessage" aria-live="polite"></p>
+        <p class="privacy-note"><strong>Your images are never uploaded.</strong>Conversion runs locally in your browser.</p>
+
+        <dialog class="pixel-editor-dialog" id="pixelEditorDialog" aria-modal="true" aria-labelledby="pixelEditorTitle" aria-describedby="editorHelp">
+          <div class="editor-shell">
+            <header class="editor-header">
+              <button class="editor-back-button" id="cancelEditButton" type="button">Back</button>
+              <div>
+                <span>OPTION</span>
+                <h2 id="pixelEditorTitle" tabindex="-1">Pixel editor</h2>
+                <p>Choose a color, then tap or drag over pixels to edit them.</p>
+              </div>
+            </header>
+
+            <div class="editor-workspace">
+              <div class="editor-canvas-scroll" id="editCanvasScroll">
+                <div class="editor-canvas-frame" id="editCanvasFrame">
+                  <canvas id="editCanvas" tabindex="0" role="application" aria-label="Pixel editing canvas"></canvas>
+                  <span class="edit-cursor" id="editCursor" aria-hidden="true"></span>
+                </div>
+              </div>
+              <div class="editor-zoom-controls" role="group" aria-label="Editor zoom">
+                <button id="editZoomOutButton" type="button" aria-label="Zoom out">−</button>
+                <button id="editFitButton" type="button" aria-label="Fit image" aria-pressed="true">Fit</button>
+                <button id="editZoomInButton" type="button" aria-label="Zoom in">＋</button>
+              </div>
+            </div>
+
+            <div class="editor-controls">
+              <fieldset class="editor-color-fieldset">
+                <legend>Colors in this image</legend>
+                <div class="editor-color-row">
+                  <div class="editor-palette" id="editPalette" role="radiogroup" aria-label="Paint color"></div>
+                  <label class="editor-custom-color">
+                    <input id="editColorInput" type="color" value="#0146ea" aria-label="Choose a custom color">
+                    <span>Custom color</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="editor-tool-row" role="group" aria-label="Editing tools">
+                <button id="paintEditButton" type="button" aria-pressed="true">Paint</button>
+                <button id="fillEditButton" type="button" aria-pressed="false">Fill area</button>
+                <button id="eraseEditButton" type="button" aria-pressed="false">Erase</button>
+                <button id="fillEraseEditButton" type="button" aria-pressed="false">Erase area</button>
+                <button id="colorEraseEditButton" type="button" aria-pressed="false">Erase this color</button>
+                <button id="panEditButton" type="button" aria-pressed="false">Pan</button>
+                <button id="undoEditButton" type="button" disabled>Undo</button>
+                <button id="redoEditButton" type="button" disabled>Redo</button>
+              </div>
+              <p class="editor-help" id="editorHelp">Tap or drag to paint.</p>
+              <p class="editor-status" id="editorStatus" role="status" aria-live="polite"></p>
+              <button class="editor-finish-button" id="finishEditButton" type="button">Finish editing</button>
+            </div>
+
+            <div class="editor-discard" id="editorDiscard" role="alertdialog" aria-modal="true" aria-labelledby="discardTitle" aria-describedby="discardText" hidden>
+              <div>
+                <h3 id="discardTitle">Discard your edits?</h3>
+                <p id="discardText">Going back will remove the current edits.</p>
+                <div>
+                  <button class="primary-button" id="continueEditButton" type="button">Continue editing</button>
+                  <button class="secondary-button" id="discardEditButton" type="button">Discard changes</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </dialog>
+      </section>
+
+      <div class="settings-column">
+      <section class="tool-panel settings-panel is-waiting" id="settingsPanel" aria-labelledby="style-step-title">
+        <div class="panel-title">
+          <div>
+            <span>STEP 2</span>
+            <h2 id="style-step-title">Choose a style</h2>
+          </div>
+        </div>
+
+        <div class="edited-note" id="editedNote" hidden>
+          <p><strong>Pixel edits applied.</strong>Changing settings will reset your pixel edits. Save a PNG first if you want to keep them.</p>
+          <button class="text-button" id="returnSettingsButton" type="button">Reset pixel edits</button>
+        </div>
+
+        <div class="style-grid" role="group" aria-label="Output style">
+          <button class="style-button" type="button" data-style="craft" aria-pressed="true">
+            <i class="style-swatch swatch-craft" aria-hidden="true"></i>
+            <span><b>Hand-pixeled look</b><small>Keep fine lines and accent colors while cleaning color noise</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="auto" aria-pressed="false">
+            <i class="style-swatch swatch-auto" aria-hidden="true"></i>
+            <span><b>Pixel art</b><small>Balanced defaults with automatic grid and color cleanup</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="refine" aria-pressed="false">
+            <i class="style-swatch swatch-auto" aria-hidden="true"></i>
+            <span><b>Repair AI pixel art</b><small>Align uneven grids and merge near-duplicate colors</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="photo" aria-pressed="false">
+            <i class="style-swatch swatch-photo" aria-hidden="true"></i>
+            <span><b>Photo colors</b><small>Preserve more of the original colors</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="native" aria-pressed="false">
+            <i class="style-swatch swatch-native" aria-hidden="true"></i>
+            <span><b>No color reduction</b><small>Pixelate without reducing the color count</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="two-tone" aria-pressed="false">
+            <i class="style-swatch swatch-two-tone" aria-hidden="true"></i>
+            <span><b>Two colors</b><small>A clean two-tone print look</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="game" aria-pressed="false">
+            <i class="style-swatch swatch-game" aria-hidden="true"></i>
+            <span><b>Console palette</b><small>Match GB, NES or SNES color limits</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="retro" aria-pressed="false">
+            <i class="style-swatch swatch-retro" aria-hidden="true"></i>
+            <span><b>Retro colors</b><small>Eight bright retro colors</small></span>
+          </button>
+          <button class="style-button" type="button" data-style="custom" aria-pressed="false">
+            <i class="style-swatch swatch-custom" aria-hidden="true"></i>
+            <span><b>Custom 8 colors</b><small>Choose all eight colors</small></span>
+          </button>
+          <button class="style-button" id="referenceStyleButton" type="button" data-style="reference" aria-pressed="false" disabled>
+            <i class="style-swatch swatch-reference" aria-hidden="true"></i>
+            <span><b>Reference image colors</b><small>Borrow a palette from another pixel-art image</small></span>
+          </button>
+        </div>
+        <p class="setting-note" id="styleHelp">Keeps fine lines and accent colors while gently merging isolated near-duplicate pixels and color noise.</p>
+
+        <details class="advanced-settings reference-settings" id="referenceSettings">
+          <summary>Borrow a style from a reference image</summary>
+          <p>Extract a palette from pixel art you like. If a regular grid is detected, you can reuse its pixel size too.</p>
+          <div class="reference-actions">
+            <button class="secondary-button" id="referenceImageButton" type="button">Choose reference image</button>
+            <button class="primary-button" id="referenceApplyButton" type="button" disabled>Use this style</button>
+          </div>
+          <input id="referenceImageInput" type="file" accept="image/*" hidden>
+          <div class="reference-result" id="referenceResult" hidden>
+            <img id="referencePreview" alt="Selected reference image" width="72" height="72">
+            <div>
+              <strong id="referenceSummary"></strong>
+              <div class="reference-palette" id="referencePalettePreview" aria-label="Palette extracted from the reference image"></div>
+              <label class="reference-size-option">
+                <input id="referenceSizeToggle" type="checkbox" checked>
+                <span>Also use the detected pixel size</span>
+              </label>
+            </div>
+          </div>
+          <p class="reference-status" id="referenceStatus" role="status" aria-live="polite"></p>
+        </details>
+
+        <div class="section-rule" aria-hidden="true"></div>
+
+        <div class="panel-title compact">
+          <div>
+            <span>STEP 3</span>
+            <h2>Adjust detail and color</h2>
+          </div>
+        </div>
+
+        <label class="range-field" for="pixelSize">
+          <span><b>Pixel size</b><output id="pixelSizeOut">8 px</output></span>
+          <input id="pixelSize" type="range" min="1" max="72" step="0.5" value="8">
+          <small><span>Fine</span><span>Coarse</span></small>
+        </label>
+
+        <fieldset class="simple-fieldset">
+          <legend>Output resolution</legend>
+          <div class="segment-grid output-size-grid" role="group" aria-label="Output pixel count">
+            <button type="button" data-output-dots="0" aria-pressed="true">Auto</button>
+            <button type="button" data-output-dots="16" aria-pressed="false">16</button>
+            <button type="button" data-output-dots="32" aria-pressed="false">32</button>
+            <button type="button" data-output-dots="64" aria-pressed="false">64</button>
+            <button type="button" data-output-dots="128" aria-pressed="false">128</button>
+            <button type="button" data-output-dots="256" aria-pressed="false">256</button>
+            <button type="button" data-output-dots="512" aria-pressed="false">512</button>
+          </div>
+          <small>Sets the pixel count on the long edge while preserving aspect ratio. At 16 or 32 pixels, semi-transparent edges are cleaned for small icons.</small>
+        </fieldset>
+
+        <label class="select-field conditional-settings" for="directSamplingMode" id="directSamplingSettings" hidden>
+          <span><b>Color per pixel</b></span>
+          <select id="directSamplingMode">
+            <option value="dominant" selected>Most common (recommended)</option>
+            <option value="center">Center sample</option>
+            <option value="average">Average</option>
+            <option value="median">Median</option>
+          </select>
+          <small>When a resolution is selected, choose how each output pixel samples the source image.</small>
+        </label>
+
+        <fieldset class="simple-fieldset">
+          <legend>Grid method</legend>
+          <div class="segment-grid two" role="group" aria-label="Pixel-art grid method">
+            <button type="button" data-grid-snap="off" aria-pressed="false">Use pixel size</button>
+            <button type="button" data-grid-snap="auto" aria-pressed="true">Detect grid</button>
+          </div>
+          <small id="gridSnapStatus">After selecting an image, the tool detects its original pixel spacing. You can still adjust it with the slider.</small>
+          <button class="palette-copy-button" id="gridSuggestButton" type="button" hidden>Try detected value</button>
+        </fieldset>
+
+        <fieldset class="simple-fieldset" id="cellColorSettings">
+          <legend>Grid-cell color</legend>
+          <div class="segment-grid two" role="group" aria-label="Grid-cell color sampling">
+            <button type="button" data-cell-color="palette" aria-pressed="true">Preserve shape</button>
+            <button type="button" data-cell-color="source" aria-pressed="false">Preserve source colors</button>
+          </div>
+          <small>Preserve source colors resamples skin tones and subtle colors without changing the detected grid.</small>
+        </fieldset>
+
+        <fieldset class="control-block">
+          <legend>Background</legend>
+          <div class="segment-grid two" role="group" aria-label="Background handling">
+            <button type="button" data-bg-remove="keep" aria-pressed="true">Keep</button>
+            <button type="button" data-bg-remove="auto" aria-pressed="false">Auto transparent</button>
+          </div>
+          <small>Makes a flat outer background transparent while preserving enclosed areas such as eyes.</small>
+        </fieldset>
+
+        <label class="select-field" for="colorCount">
+          <span><b>Number of colors</b><output id="colorCountOut">16 colors</output></span>
+          <select id="colorCount">
+            <option value="4">4 colors</option>
+            <option value="8">8 colors</option>
+            <option value="16" selected>16 colors</option>
+            <option value="32">32 colors</option>
+            <option value="64">64 colors</option>
+            <option value="128">128 colors</option>
+            <option value="256">256 colors</option>
+            <option value="512">512 colors</option>
+          </select>
+          <small>Fewer colors look more retro; more colors stay closer to the source.</small>
+        </label>
+
+        <div class="palette-row" aria-label="Palette">
+          <span>Palette</span>
+          <div class="palette-preview" id="palettePreview"></div>
+          <div class="palette-row-footer">
+            <small id="paletteStatus">Fixed 4-color palette</small>
+            <button class="palette-copy-button" id="paletteCopyButton" type="button">Copy color codes</button>
+            <button class="palette-copy-button" id="paletteExportButton" type="button">Export .GPL</button>
+            <button class="palette-copy-button" id="palettePngButton" type="button">Export palette PNG</button>
+          </div>
+        </div>
+
+        <fieldset class="simple-fieldset">
+          <legend>Preserve accent colors</legend>
+          <div class="segment-grid two" role="group" aria-label="Preserve small accent colors">
+            <button type="button" data-accent-keep="off" aria-pressed="false">Off</button>
+            <button type="button" data-accent-keep="on" aria-pressed="true">Keep</button>
+          </div>
+          <small>Prioritizes small colors such as eyes, highlights and thin lines. Turn it off if it adds noise.</small>
+        </fieldset>
+
+        <fieldset class="simple-fieldset">
+          <legend>Color priority</legend>
+          <div class="segment-grid two" role="group" aria-label="Prioritize skin-like colors">
+            <button type="button" data-skin-tone="off" aria-pressed="true">Balanced</button>
+            <button type="button" data-skin-tone="on" aria-pressed="false">Prioritize skin tones</button>
+          </div>
+          <small>Useful for character art. Keeps at least one warm skin-like color; beige or orange may also be selected.</small>
+        </fieldset>
+
+        <fieldset class="simple-fieldset">
+          <legend>Reduce flat-area color noise</legend>
+          <div class="segment-grid three" role="group" aria-label="Near-color cleanup strength">
+            <button type="button" data-flat-fill="off" aria-pressed="false">Off</button>
+            <button type="button" data-flat-fill="soft" aria-pressed="true">Soft</button>
+            <button type="button" data-flat-fill="strong" aria-pressed="false">Strong</button>
+          </div>
+          <small>Merges near-duplicate colors introduced by JPEG compression. Use Soft or Off if shadows disappear.</small>
+        </fieldset>
+
+        <div class="conditional-settings" id="twoToneSettings" hidden>
+          <h3>Choose two colors</h3>
+          <div class="color-field-grid">
+            <label><span>Dark color</span><input id="inkColor" type="color" value="#0146ea"></label>
+            <label><span>Light color</span><input id="paperColor" type="color" value="#f5f7fb"></label>
+          </div>
+          <label class="range-field" for="toneThreshold">
+            <span><b>Dark-area coverage</b><output id="toneThresholdOut">58%</output></span>
+            <input id="toneThreshold" type="range" min="20" max="80" value="58">
+          </label>
+          <fieldset class="simple-fieldset">
+            <legend>Background</legend>
+            <div class="segment-grid two" role="group" aria-label="Two-color background">
+              <button type="button" data-background="paper" aria-pressed="true">Light color</button>
+              <button type="button" data-background="transparent" aria-pressed="false">Transparent</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="conditional-settings" id="gameSettings" hidden>
+          <h3>Choose a console</h3>
+          <div class="segment-grid three" role="group" aria-label="Console">
+            <button type="button" data-game-hardware="gb" aria-pressed="true" aria-label="Game Boy">GB</button>
+            <button type="button" data-game-hardware="fc" aria-pressed="false" aria-label="NES / Famicom">FC</button>
+            <button type="button" data-game-hardware="sfc" aria-pressed="false" aria-label="SNES / Super Famicom">SFC</button>
+          </div>
+          <p class="setting-note">This is a simplified color-palette approximation and does not reproduce per-screen hardware limits.</p>
+        </div>
+
+        <div class="conditional-settings" id="customSettings" hidden>
+          <h3>Your eight colors</h3>
+          <div class="custom-colors">
+            <input type="color" value="#08142e" aria-label="Custom color 1">
+            <input type="color" value="#0146ea" aria-label="Custom color 2">
+            <input type="color" value="#33b8ff" aria-label="Custom color 3">
+            <input type="color" value="#2fbf71" aria-label="Custom color 4">
+            <input type="color" value="#ffd166" aria-label="Custom color 5">
+            <input type="color" value="#ff6b9c" aria-label="Custom color 6">
+            <input type="color" value="#a56bff" aria-label="Custom color 7">
+            <input type="color" value="#f7f9ff" aria-label="Custom color 8">
+          </div>
+        </div>
+
+        <fieldset class="simple-fieldset" id="outlineSettings">
+          <legend>Outline</legend>
+          <div class="segment-grid three" role="group" aria-label="Outline">
+            <button type="button" data-outline="off" aria-pressed="false">Off</button>
+            <button type="button" data-outline="dark" aria-pressed="true">Dark color</button>
+            <button type="button" data-outline="black" aria-pressed="false">Black</button>
+          </div>
+        </fieldset>
+
+        <details class="advanced-settings">
+          <summary>Advanced adjustments</summary>
+          <p>The defaults are a good place to start.</p>
+
+          <fieldset class="simple-fieldset">
+            <legend>Dithering</legend>
+            <div class="segment-grid three" role="group" aria-label="Dithering strength">
+              <button type="button" data-dither="off" aria-pressed="true">Off</button>
+              <button type="button" data-dither="soft" aria-pressed="false">Soft</button>
+              <button type="button" data-dither="hard" aria-pressed="false">Strong</button>
+            </div>
+            <small>Adds a dot pattern to simulate intermediate shades with fewer colors.</small>
+          </fieldset>
+
+          <label class="range-field" for="saturationBoost">
+            <span><b>Saturation</b><output id="saturationOut">0%</output></span>
+            <input id="saturationBoost" type="range" min="0" max="100" value="0">
+          </label>
+
+          <label class="range-field" for="contrastBoost">
+            <span><b>Contrast</b><output id="contrastOut">0%</output></span>
+            <input id="contrastBoost" type="range" min="0" max="100" value="0">
+          </label>
+
+          <label class="range-field" for="edgeBoost">
+            <span><b>Edge detail</b><output id="edgeOut">100%</output></span>
+            <input id="edgeBoost" type="range" min="0" max="100" value="100">
+          </label>
+        </details>
+
+        <details class="advanced-settings preset-settings">
+          <summary>Save these settings on this device</summary>
+          <p>Save up to three frequently used configurations in this browser. Images are never stored.</p>
+          <div class="preset-grid">
+            <div class="preset-row">
+              <button type="button" data-preset-load="1" disabled>Preset 1 · Empty</button>
+              <button type="button" data-preset-save="1">Save</button>
+              <button type="button" data-preset-clear="1" aria-label="Clear preset 1" disabled>Clear</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" data-preset-load="2" disabled>Preset 2 · Empty</button>
+              <button type="button" data-preset-save="2">Save</button>
+              <button type="button" data-preset-clear="2" aria-label="Clear preset 2" disabled>Clear</button>
+            </div>
+            <div class="preset-row">
+              <button type="button" data-preset-load="3" disabled>Preset 3 · Empty</button>
+              <button type="button" data-preset-save="3">Save</button>
+              <button type="button" data-preset-clear="3" aria-label="Clear preset 3" disabled>Clear</button>
+            </div>
+          </div>
+          <p class="preset-status" id="presetStatus" role="status" aria-live="polite"></p>
+        </details>
+      </section>
+
+      <section class="batch-panel" aria-labelledby="batch-title">
+        <div class="batch-heading">
+          <div>
+            <span>Batch conversion</span>
+            <h3 id="batch-title">Export a ZIP with the same settings</h3>
+          </div>
+          <output id="batchCount">0 images</output>
+        </div>
+        <p>Load images from a ZIP and apply the first image's settings to every file. Export a PNG ZIP, sprite sheet, MP4 or animated GIF.</p>
+        <div class="batch-actions">
+          <button class="secondary-button" id="zipLoadButton" type="button">Choose ZIP</button>
+          <button class="primary-button" id="zipExportButton" type="button" disabled>Save PNG ZIP</button>
+        </div>
+        <div class="sprite-actions">
+          <label for="spriteColumns">Sprite sheet</label>
+          <select id="spriteColumns"><option value="auto">Auto columns</option><option value="1">1 column</option><option value="2">2 columns</option><option value="4">4 columns</option><option value="8">8 columns</option></select>
+          <button class="secondary-button" id="spriteExportButton" type="button" disabled>Save sprite sheet</button>
+        </div>
+        <progress id="batchProgress" max="1" value="0" hidden></progress>
+        <p class="batch-status" id="batchStatus" aria-live="polite">Up to 250 PNG, JPEG, WebP, GIF or BMP files. For GIF input, the first frame is used.</p>
+        <input id="zipInput" type="file" accept=".zip,application/zip" hidden>
+      </section>
+      <section class="conversion-stats" id="conversionStats" aria-labelledby="conversionStatsTitle" hidden>
+        <div class="conversion-stats-heading">
+          <span>Conversion details</span>
+          <h3 id="conversionStatsTitle">Inspect pixel-art data</h3>
+        </div>
+        <dl>
+          <div><dt>Logical size</dt><dd id="logicalSizeStat">-</dd></div>
+          <div><dt>Colors used</dt><dd id="actualColorsStat">-</dd></div>
+          <div><dt>8×8 tiles</dt><dd id="tileGridStat">-</dd></div>
+          <div><dt>Unique tiles</dt><dd id="uniqueTilesStat">-</dd></div>
+        </dl>
+        <p>Identical 8×8 pixel patterns count as one tile, useful when preparing game assets.</p>
+      </section>
+      </div>
+    </div>
+
+    <section class="guide-section" aria-labelledby="guide-title">
+      <div class="guide-heading">
+        <p class="tool-eyebrow">How to use</p>
+        <h2 id="guide-title">Convert an image to pixel art and save it</h2>
+      </div>
+      <ol class="guide-steps">
+        <li><span>1</span><div><b>Choose image or ZIP</b><p>Choose one photo or illustration, or a ZIP containing multiple images. Desktop users can also drag and drop.</p></div></li>
+        <li><span>2</span><div><b>Choose a style</b><p>Use Repair AI pixel art for uneven grids, Hand-pixeled look for color noise, or borrow a palette and pixel size from reference pixel art you like.</p></div></li>
+        <li><span>3</span><div><b>Compare and save</b><p>Compare Result and Original in the preview. ZIP input can be exported as a PNG ZIP, sprite sheet, MP4 or animated GIF.</p></div></li>
+      </ol>
+
+      <div class="faq-list">
+        <details><summary>Are my images uploaded to a server?</summary><p>No. Loading, conversion and PNG generation happen in your browser. Your source images are not sent to our server.</p></details>
+        <details><summary>How do I get cleaner pixel art?</summary><p>Try Repair AI pixel art for uneven grids or Hand-pixeled look to gently clean isolated near-duplicate colors.</p></details>
+        <details><summary>Why does the shape change between Use pixel size and Detect grid?</summary><p>Use pixel size scales the whole image to the selected density. Detect grid estimates existing pixel spacing and rebuilds each cell from a representative color, so blurred edges or thin lines can change slightly. Use pixel size when preserving the original shape matters most.</p></details>
+        <details><summary>Can it process AI-generated pixel-art-like images?</summary><p>Yes. It estimates repeated horizontal and vertical boundaries, aligns uneven cells to a consistent grid, reduces colors, and lets you edit individual pixels afterward.</p></details>
+        <details><summary>What is copied from a reference image?</summary><p>Only the extracted palette is used for conversion. If a regular pixel grid is detected, you can also apply its pixel size. The shape and content of the reference image are never composited into your result.</p></details>
+        <details><summary>Can it create NES or SNES-style colors?</summary><p>Retro colors creates a bright classic-game look. Console palette can approximate Game Boy, NES and SNES color spaces, but does not emulate complete hardware display limits.</p></details>
+        <details><summary>Can I edit the converted pixels?</summary><p>Yes. Open Edit pixels, choose a color, then tap or drag. Erase, fill, undo and redo tools are included.</p></details>
+        <details><summary>Can I compare it with the original?</summary><p>Use Result and Original at the top-right of the preview. Switching views does not remove settings or edits.</p></details>
+        <details><summary>Can I use transparent PNG files?</summary><p>Yes. Existing transparency is preserved. You can also choose Transparent in Two colors or erase pixels in the editor.</p></details>
+        <details><summary>Does it work on phones?</summary><p>Yes. On some phones, saving opens the system share menu; choose the option that saves the image or file.</p></details>
+        <details><summary>Can I convert multiple images with the same settings?</summary><p>Yes. Put the images in a ZIP, tune the first image, then export every frame as a PNG ZIP, sprite sheet, MP4 or animated GIF. Processing stays in your browser.</p></details>
+      </div>
+      <p class="setting-note">The grid-detection and color-reduction order was informed by <a href="https://www.spritefusion.com/pixel-snapper" rel="noopener noreferrer">Sprite Fusion Pixel Snapper</a>. The approach to preserving small accent colors was also informed by <a href="https://www.raky.net/color-quantizer/" rel="noopener noreferrer">Raky Image Color Quantizer</a>. The interface and conversion pipeline are independently implemented for Holometer.</p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>GPL-2.0-or-later app; see LICENSES.</span><nav><a href="../../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

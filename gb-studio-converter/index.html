@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GB Studio画像変換・規格チェック | Aseprite対応 | Holometer Pixel Bridge</title>
+  <meta name="description" content="AI画像やイラストをGB Studio用の背景・16pxスプライト・Actorへ変換。8×8タイル、4色、8パレット、ユニークタイル数を検査し、Asepriteで手直しできるPNGを保存します。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#0146ea">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./styles.css?v=20260826-preview-size1">
+  <script src="./engine.js?v=20260825-1" defer></script>
+  <script src="./app.js?v=20260825-1" defer></script>
+</head>
+<body class="hm-tool-shell bridge-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="bridge-intro" aria-labelledby="page-title">
+      <p class="bridge-eyebrow">ASEPRITE → GB STUDIO</p>
+      <h1 id="page-title">Holometer<br><span>Pixel Bridge</span></h1>
+      <p>画像をGB Studio規格へ変換。タイル、色、パレット、容量まで検査します。</p>
+      <div class="bridge-intro-badges" aria-label="対応機能">
+        <span>BACKGROUND</span><span>16PX SPRITE</span><span>ACTOR</span><span>LOCAL PROCESSING</span>
+      </div>
+    </section>
+
+    <div class="bridge-workspace">
+      <section class="bridge-panel bridge-preview" aria-labelledby="preview-title">
+        <div class="bridge-panel-heading">
+          <div><span>OUTPUT</span><h2 id="preview-title">変換結果</h2></div>
+          <output id="outputMeta">画像を選んでください</output>
+        </div>
+
+        <div class="bridge-stage" id="previewStage">
+          <div class="bridge-canvas-wrap" id="canvasWrap" hidden>
+            <canvas id="outputCanvas" aria-label="GB Studio変換後の画像"></canvas>
+            <canvas id="sourceCanvas" aria-label="変換前の画像"></canvas>
+            <span class="bridge-compare-line" id="compareLine" aria-hidden="true"></span>
+            <input id="compareRange" type="range" min="0" max="100" value="50" aria-label="変換前と変換後の境界位置">
+          </div>
+          <button class="bridge-empty" id="emptyButton" type="button">
+            <span aria-hidden="true">8×8</span>
+            <strong>画像を選ぶ</strong>
+            <small>PNG・JPG・WebP / スプライトは複数選択可</small>
+          </button>
+        </div>
+
+        <div class="bridge-preview-switch" role="group" aria-label="表示を切り替える">
+          <button type="button" data-preview="after" aria-pressed="true">変換後</button>
+          <button type="button" data-preview="split" aria-pressed="false">比較</button>
+          <button type="button" data-preview="before" aria-pressed="false">元画像</button>
+        </div>
+
+        <div class="bridge-actions">
+          <button class="bridge-secondary" id="changeButton" type="button">画像を選び直す</button>
+          <button class="bridge-primary" id="downloadButton" type="button" disabled>GB Studio用PNG</button>
+          <button class="bridge-secondary" id="paletteButton" type="button" disabled>Aseprite用GPL</button>
+        </div>
+        <p class="bridge-status" id="statusMessage" aria-live="polite"></p>
+
+        <div class="bridge-stats" id="resultStats" hidden>
+          <div><span>出力</span><strong id="sizeStat">-</strong></div>
+          <div><span>色数</span><strong id="colorStat">-</strong></div>
+          <div><span>タイル / 枚数</span><strong id="itemStat">-</strong></div>
+          <div><span>反転込み</span><strong id="optimizedStat">-</strong></div>
+        </div>
+
+        <section class="bridge-diagnosis" id="diagnosisPanel" aria-labelledby="diagnosis-title" hidden>
+          <div><span>VALIDATION</span><h3 id="diagnosis-title">GB Studio規格診断</h3></div>
+          <ul id="diagnosisList"></ul>
+          <p id="diagnosisSummary"></p>
+        </section>
+        <p class="bridge-privacy"><strong>画像はアップロードしません。</strong>変換と診断はブラウザ内で完結します。</p>
+      </section>
+
+      <section class="bridge-panel bridge-settings" aria-labelledby="settings-title">
+        <div class="bridge-panel-heading">
+          <div><span>SETTINGS</span><h2 id="settings-title">素材を整える</h2></div>
+          <button class="bridge-reset" id="resetButton" type="button" disabled>リセット</button>
+        </div>
+
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <button class="bridge-file-button" id="fileButton" type="button">
+          <span>01</span><strong>画像を選ぶ</strong><small id="fileSummary">背景は1枚、スプライトは最大25枚</small>
+        </button>
+
+        <fieldset class="bridge-fieldset">
+          <legend>02　作る素材</legend>
+          <div class="bridge-mode-grid" id="modeGrid">
+            <button type="button" data-mode="background" aria-pressed="true"><b>背景</b><span>8×8タイルと容量を検査</span></button>
+            <button type="button" data-mode="sprite" aria-pressed="false"><b>16pxスプライト</b><span>1〜25フレームを横並び</span></button>
+            <button type="button" data-mode="actor" aria-pressed="false"><b>Actor</b><span>3方向または6フレーム</span></button>
+          </div>
+        </fieldset>
+
+        <fieldset class="bridge-fieldset" id="backgroundSettings">
+          <legend>03　背景の設定</legend>
+          <div class="bridge-choice-grid">
+            <label><input type="radio" name="paletteMode" value="manual" checked><span><b>手動4色</b><small>公式グリーン4色へ変換</small></span></label>
+            <label><input type="radio" name="paletteMode" value="automatic"><span><b>自動カラー</b><small>各タイル4色・全体8パレット</small></span></label>
+          </div>
+          <div class="bridge-input-grid">
+            <label><span>幅（8px単位）</span><input id="backgroundWidth" type="number" min="160" max="2040" step="8" value="160" inputmode="numeric"></label>
+            <label><span>高さ（8px単位）</span><input id="backgroundHeight" type="number" min="144" max="2040" step="8" value="144" inputmode="numeric"></label>
+            <label><span>画像の合わせ方</span><select id="backgroundFit"><option value="cover">中央で切り抜く</option><option value="contain">全体を収める</option></select></label>
+            <label><span>余白色</span><input id="backgroundColor" type="color" value="#e0f8cf"></label>
+          </div>
+          <div class="bridge-choice-grid bridge-choice-grid--memory">
+            <label><input type="radio" name="memoryMode" value="mono" checked><span><b>Mono / Color + Mono</b><small>上限192タイル</small></span></label>
+            <label><input type="radio" name="memoryMode" value="color"><span><b>Color Only</b><small>上限384タイル</small></span></label>
+          </div>
+          <label class="bridge-check bridge-check--full"><input id="automaticTileFlip" type="checkbox" disabled><span><b>H/V自動タイル反転を使う</b><small>Color Onlyで、GB Studio側のAutomatic Tile Flipを有効にする場合だけ選択</small></span></label>
+        </fieldset>
+
+        <fieldset class="bridge-fieldset" id="spriteSettings" hidden>
+          <legend>03　スプライトの設定</legend>
+          <div class="bridge-input-grid bridge-input-grid--sprite">
+            <label><span>フレーム数</span><input id="spriteFrames" type="number" min="1" max="25" value="1" inputmode="numeric"></label>
+            <label class="bridge-check"><input id="spriteRemoveBackground" type="checkbox" checked><span><b>背景を自動で透明化</b><small>外周からつながる背景だけを除去</small></span></label>
+          </div>
+          <p class="bridge-inline-note">複数画像は選択順に並びます。横長の1枚画像は指定数で分割します。</p>
+        </fieldset>
+
+        <fieldset class="bridge-fieldset" id="actorSettings" hidden>
+          <legend>03　Actorの設定</legend>
+          <div class="bridge-choice-grid">
+            <label><input type="radio" name="actorType" value="static" checked><span><b>3方向</b><small>前・上・右 / 48×16px</small></span></label>
+            <label><input type="radio" name="actorType" value="animated"><span><b>6フレーム</b><small>各方向2枚 / 96×16px</small></span></label>
+          </div>
+          <label class="bridge-check bridge-check--full"><input id="actorRemoveBackground" type="checkbox" checked><span><b>背景を自動で透明化</b><small>左向きはGB Studio側で右向きを反転して生成します</small></span></label>
+        </fieldset>
+
+        <aside class="bridge-route" aria-label="保存先">
+          <span>EXPORT ROUTE</span>
+          <p><b id="routeLabel">背景PNG</b><code id="routePath">assets/backgrounds/</code></p>
+          <small>PNGをAsepriteで開いて手直しし、そのままGB Studioのフォルダへ保存できます。</small>
+        </aside>
+      </section>
+    </div>
+
+    <section class="bridge-guide" aria-labelledby="guide-title">
+      <div><p>OFFICIAL RULES</p><h2 id="guide-title">変換後に確認すること</h2></div>
+      <ol>
+        <li><b>背景</b><span>160×144px以上・8px単位。自動カラーは各8×8タイル4色、全体8パレット以内。</span></li>
+        <li><b>スプライト</b><span>16×16pxを横並び。指定3色と透明色 <code>#65ff00</code> だけを使用。</span></li>
+        <li><b>Actor</b><span>3方向は48×16px、アニメーションは96×16px。右向きから左向きを生成。</span></li>
+      </ol>
+      <p class="bridge-source-links">仕様確認：<a href="https://www.gbstudio.dev/docs/assets/backgrounds/" rel="noopener">GB Studio Backgrounds</a><a href="https://www.gbstudio.dev/docs/assets/sprites/" rel="noopener">GB Studio Sprites</a></p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

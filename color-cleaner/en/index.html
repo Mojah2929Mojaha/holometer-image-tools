@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reduce Image Colors & Merge Similar Colors | AI Color Cleaner</title>
+  <meta name="description" content="Merge near-duplicate colors and subtle color noise in AI-generated images or JPEG files. Reduce colors while preserving image size and transparency, free and without signup.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="stylesheet" href="../../assets/open-source.css">
+  <link rel="stylesheet" href="../styles.css?v=20260826-preview-size1">
+  <script src="../engine.js?v=20260824-colors2" defer></script>
+  <script src="./app.js?v=20260825-en1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="Choose a tool">
+      <a href="../../pixel-maker/">Pixel</a><a href="../../pixel-mosaic/">Mosaic</a><a href="../../color-cleaner/">Colors</a><a href="../../video-frame-tool/">Video / Frames</a><a href="../../pattern-maker/">Patterns</a><a href="../../splash-maker/">Splash</a><a href="../../sprite-sheet-fixer/">Sprites</a><a href="../../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p>AI COLOR CLEANER</p>
+      <h1>Reduce image colors.<br>Clean subtle color noise.</h1>
+      <span>Merge near-duplicate colors and subtle noise without changing dimensions, outlines or transparency.</span>
+    </section>
+
+    <section class="workspace" aria-label="Color cleanup tool">
+      <div class="preview-card">
+        <div class="preview-head">
+          <h2>Choose an image</h2>
+          <div class="preview-actions">
+            <button class="change-button" id="changeButton" type="button" hidden>Choose another image</button>
+            <div class="preview-toggle" role="group" aria-label="Preview image">
+              <button type="button" data-preview="after" aria-pressed="true">Cleaned</button>
+              <button type="button" data-preview="before" aria-pressed="false">Original</button>
+            </div>
+          </div>
+        </div>
+        <button class="drop-zone" id="selectButton" type="button">
+          <strong>Choose an image</strong>
+          <span>or drop an image here</span>
+          <small>JPG, PNG, WebP and more / up to 20MB and 24 megapixels</small>
+        </button>
+        <div class="canvas-wrap" id="canvasWrap" hidden>
+          <canvas id="resultCanvas" aria-label="Color-cleaned image"></canvas>
+          <img id="originalPreview" alt="Original">
+        </div>
+        <input id="imageInput" type="file" accept="image/*" hidden>
+        <p class="status" id="status" aria-live="polite">Your image is processed only in this browser.</p>
+      </div>
+
+      <aside class="controls">
+        <h2>Color matching</h2>
+        <div class="levels" role="group" aria-label="Near-color matching">
+          <button type="button" data-level="gentle" aria-pressed="false"><b>Gentle</b><span>Only almost identical colors</span></button>
+          <button type="button" data-level="soft" aria-pressed="true"><b>Standard</b><span>Recommended for AI images</span></button>
+          <button type="button" data-level="strong" aria-pressed="false"><b>Strong</b><span>Merge a wider color range</span></button>
+          <button type="button" data-level="adaptive" aria-pressed="false"><b>Adaptive</b><span>Automatically preserve gradients</span></button>
+          <button type="button" data-level="target" aria-pressed="false"><b>Target colors</b><span>Reduce to 2–512 colors</span></button>
+          <button type="button" data-level="flatfill" aria-pressed="false"><b>Flat-area cleanup</b><span>Unify noise in flat areas</span></button>
+        </div>
+
+        <fieldset class="loop-control" id="loopControl" hidden>
+          <legend>Number of passes</legend>
+          <label><input id="loopCount" type="number" min="1" max="100" step="1" value="1"> passes</label>
+          <small>Runs 1–100 passes and stops automatically when the color count no longer changes.</small>
+        </fieldset>
+
+        <fieldset class="color-count-control" id="colorCountControl" hidden>
+          <legend>Target color count</legend>
+          <div class="color-count-stepper">
+            <button type="button" data-color-step="-1" aria-label="Decrease color count by one">−</button>
+            <label><input id="targetColorCount" type="number" min="2" max="512" step="1" value="32" inputmode="numeric"><span>colors</span></label>
+            <button type="button" data-color-step="1" aria-label="Increase color count by one">＋</button>
+          </div>
+          <div class="color-count-presets" role="group" aria-label="Color-count presets">
+            <button type="button" data-color-count="8" aria-pressed="false">8</button>
+            <button type="button" data-color-count="16" aria-pressed="false">16</button>
+            <button type="button" data-color-count="32" aria-pressed="true">32</button>
+            <button type="button" data-color-count="64" aria-pressed="false">64</button>
+            <button type="button" data-color-count="128" aria-pressed="false">128</button>
+          </div>
+          <small>Uses the selected color count as a maximum. Images with fewer colors will not gain new colors.</small>
+        </fieldset>
+
+        <section class="result" id="result" hidden>
+          <h2>Cleanup results</h2>
+          <dl>
+            <div><dt>Image size</dt><dd id="sizeResult">-</dd></div>
+            <div><dt>Original</dt><dd id="beforeResult">-</dd></div>
+            <div><dt>Cleaned</dt><dd id="afterResult">-</dd></div>
+            <div><dt>Merged colors</dt><dd id="reducedResult">-</dd></div>
+            <div><dt>Changed pixels</dt><dd id="changedResult">-</dd></div>
+          </dl>
+        </section>
+
+        <button class="save-button" id="saveButton" type="button" disabled>Save full-size PNG</button>
+        <small>Flat-area cleanup unifies only connected areas with small color differences. It preserves outlines, gradients and the original dimensions in every mode.</small>
+      </aside>
+    </section>
+
+    <section class="guide" aria-labelledby="color-cleaner-guide">
+      <div>
+        <p class="section-label">ABOUT</p>
+        <h2 id="color-cleaner-guide">Remove unnecessary colors while preserving the look</h2>
+        <p>AI generation and JPEG compression can add slightly different RGB values to areas that look identical. The tool uses perceptual color distance and image adjacency to merge them into frequently used representative colors.</p>
+      </div>
+      <ul class="use-cases" aria-label="Common uses">
+        <li><b>AI images</b><span>Clean near-duplicate color noise</span></li>
+        <li><b>Illustrations</b><span>Unify noise in flat fills</span></li>
+        <li><b>Game assets</b><span>Simplify palette candidates</span></li>
+        <li><b>JPEG images</b><span>Merge compression-related colors</span></li>
+      </ul>
+    </section>
+
+    <section class="howto" aria-labelledby="color-cleaner-howto">
+      <p class="section-label">HOW TO</p>
+      <h2 id="color-cleaner-howto">Reduce colors in three steps</h2>
+      <ol>
+        <li><b>Choose an image</b><span>Load an image from your device.</span></li>
+        <li><b>Choose a matching level</b><span>Start with Standard if you are unsure.</span></li>
+        <li><b>Save full-size PNG</b><span>Review the color count before and after cleanup.</span></li>
+      </ol>
+    </section>
+
+    <section class="related-tool" aria-labelledby="related-tool-title">
+      <div>
+        <p class="section-label">RELATED TOOL</p>
+        <h2 id="related-tool-title">Want to create pixel art?</h2>
+        <p>Use Pixel Maker when you want to convert the whole image into pixel art instead of only cleaning its colors.</p>
+      </div>
+      <a href="../../pixel-maker/en/">Open Pixel Maker <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="faq" aria-labelledby="color-cleaner-faq">
+      <p class="section-label">FAQ</p>
+      <h2 id="color-cleaner-faq">Frequently asked questions</h2>
+      <details><summary>Will the image dimensions change?</summary><p>No. The PNG is saved at the original width and height.</p></details>
+      <details><summary>Can the result use fewer colors than requested?</summary><p>Yes. This can happen when the source already has fewer colors or multiple representative colors resolve to the same value.</p></details>
+      <details><summary>Is my image uploaded to a server?</summary><p>No. Image processing stays entirely in your browser.</p></details>
+      <details><summary>Can I use it with photos?</summary><p>Yes. For photos with many gradients, try Gentle or Adaptive.</p></details>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

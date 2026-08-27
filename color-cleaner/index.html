@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>画像減色ツール | 似た色と生成AI画像の色ムラをまとめる | Holometer</title>
+  <meta name="description" content="似た色をまとめて画像の色数を減らす無料ツール。生成AI画像に出やすい細かな色ムラも、サイズ・輪郭・透明部分を保ったまま整理できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./styles.css?v=20260826-preview-size1">
+  <script src="./engine.js?v=20260824-colors2" defer></script>
+  <script src="./app.js?v=20260824-colors1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p>AI COLOR CLEANER</p>
+      <h1>画像減色ツール</h1>
+      <span>似た色をまとめて画像の色数を減らします。生成AI画像に出やすい細かな色ムラも、サイズ・輪郭・透明部分を保ったまま整理できます。</span>
+    </section>
+
+    <section class="workspace" aria-label="画像減色ツール">
+      <div class="preview-card">
+        <div class="preview-head">
+          <h2>画像を選ぶ</h2>
+          <div class="preview-actions">
+            <button class="change-button" id="changeButton" type="button" hidden>別の画像</button>
+            <div class="preview-toggle" role="group" aria-label="表示画像">
+              <button type="button" data-preview="after" aria-pressed="true">整理後</button>
+              <button type="button" data-preview="before" aria-pressed="false">元画像</button>
+            </div>
+          </div>
+        </div>
+        <button class="drop-zone" id="selectButton" type="button">
+          <strong>画像を選ぶ</strong>
+          <span>または画像をここへドロップ</span>
+          <small>JPG・PNG・WebPなど / 20MB・2400万画素まで</small>
+        </button>
+        <div class="canvas-wrap" id="canvasWrap" hidden>
+          <canvas id="resultCanvas" aria-label="色整理後の画像"></canvas>
+          <img id="originalPreview" alt="元画像">
+        </div>
+        <input id="imageInput" type="file" accept="image/*" hidden>
+        <p class="status" id="status" aria-live="polite">画像はブラウザ内だけで処理します。</p>
+      </div>
+
+      <aside class="controls">
+        <h2>色の判定</h2>
+        <div class="levels" role="group" aria-label="近い色の判定">
+          <button type="button" data-level="gentle" aria-pressed="false"><b>慎重</b><span>ほぼ同じ色だけ</span></button>
+          <button type="button" data-level="soft" aria-pressed="true"><b>標準</b><span>AI画像向け</span></button>
+          <button type="button" data-level="strong" aria-pressed="false"><b>強め</b><span>広めに整理</span></button>
+          <button type="button" data-level="adaptive" aria-pressed="false"><b>自然減色</b><span>階調を残して自動判定</span></button>
+          <button type="button" data-level="target" aria-pressed="false"><b>色数を指定</b><span>2〜512色にまとめる</span></button>
+          <button type="button" data-level="flatfill" aria-pressed="false"><b>ベタ塗り整理</b><span>平らな面の色ムラを統一</span></button>
+        </div>
+
+        <fieldset class="loop-control" id="loopControl" hidden>
+          <legend>繰り返し回数</legend>
+          <label><input id="loopCount" type="number" min="1" max="100" step="1" value="1"> 回</label>
+          <small>1〜100回。色数が変わらなくなったら自動停止します。</small>
+        </fieldset>
+
+        <fieldset class="color-count-control" id="colorCountControl" hidden>
+          <legend>仕上がりの色数</legend>
+          <div class="color-count-stepper">
+            <button type="button" data-color-step="-1" aria-label="色数を1減らす">−</button>
+            <label><input id="targetColorCount" type="number" min="2" max="512" step="1" value="32" inputmode="numeric"><span>色</span></label>
+            <button type="button" data-color-step="1" aria-label="色数を1増やす">＋</button>
+          </div>
+          <div class="color-count-presets" role="group" aria-label="色数のプリセット">
+            <button type="button" data-color-count="8" aria-pressed="false">8</button>
+            <button type="button" data-color-count="16" aria-pressed="false">16</button>
+            <button type="button" data-color-count="32" aria-pressed="true">32</button>
+            <button type="button" data-color-count="64" aria-pressed="false">64</button>
+            <button type="button" data-color-count="128" aria-pressed="false">128</button>
+          </div>
+          <small>指定した色数を上限に整理します。元画像の色が少ない場合は増えません。</small>
+        </fieldset>
+
+        <section class="result" id="result" hidden>
+          <h2>整理結果</h2>
+          <dl>
+            <div><dt>画像サイズ</dt><dd id="sizeResult">-</dd></div>
+            <div><dt>元画像</dt><dd id="beforeResult">-</dd></div>
+            <div><dt>整理後</dt><dd id="afterResult">-</dd></div>
+            <div><dt>統合した色</dt><dd id="reducedResult">-</dd></div>
+            <div><dt>変更した画素</dt><dd id="changedResult">-</dd></div>
+          </dl>
+        </section>
+
+        <button class="save-button" id="saveButton" type="button" disabled>原寸PNGで保存</button>
+        <small>ベタ塗り整理は、色差の小さい連続した面だけを最頻色へ揃えます。輪郭やグラデーションは変更しません。どのモードも画像の縦横サイズを維持します。</small>
+      </aside>
+    </section>
+
+    <section class="guide" aria-labelledby="color-cleaner-guide">
+      <div>
+        <p class="section-label">ABOUT</p>
+        <h2 id="color-cleaner-guide">見た目を保って、無駄な色を整理</h2>
+        <p>AI生成やJPEG圧縮では、同じ色に見える面へ少しずつ違うRGB値が混ざることがあります。知覚色空間と画像内の隣接関係を使い、近似色を使用頻度の高い代表色へまとめます。</p>
+      </div>
+      <ul class="use-cases" aria-label="主な用途">
+        <li><b>AI画像</b><span>似た色のノイズを整理</span></li>
+        <li><b>イラスト</b><span>ベタ塗りの色ムラを統一</span></li>
+        <li><b>ゲーム素材</b><span>パレット候補を簡潔に</span></li>
+        <li><b>JPEG画像</b><span>圧縮由来の近似色を統合</span></li>
+      </ul>
+    </section>
+
+    <section class="howto" aria-labelledby="color-cleaner-howto">
+      <p class="section-label">HOW TO</p>
+      <h2 id="color-cleaner-howto">3ステップで減色</h2>
+      <ol>
+        <li><b>画像を選ぶ</b><span>端末から画像を読み込みます。</span></li>
+        <li><b>判定を選ぶ</b><span>迷った場合は「標準」から試します。</span></li>
+        <li><b>原寸PNGで保存</b><span>整理前後の色数も確認できます。</span></li>
+      </ol>
+    </section>
+
+    <section class="related-tool" aria-labelledby="related-tool-title">
+      <div>
+        <p class="section-label">RELATED TOOL</p>
+        <h2 id="related-tool-title">ドット絵に変換したい場合</h2>
+        <p>色だけを整理するのではなく、画像をピクセルアート化したい場合はPixel Makerを利用できます。</p>
+      </div>
+      <a href="../pixel-maker/">Pixel Makerを開く <span aria-hidden="true">→</span></a>
+    </section>
+
+    <section class="faq" aria-labelledby="color-cleaner-faq">
+      <p class="section-label">FAQ</p>
+      <h2 id="color-cleaner-faq">よくある質問</h2>
+      <details><summary>画像サイズは変わりますか？</summary><p>変わりません。元画像と同じ縦横サイズでPNG保存します。</p></details>
+      <details><summary>指定した色数より少なくなることはありますか？</summary><p>あります。元画像の色数が少ない場合や、整理後の代表色が同じ値になった場合は、指定数より少なく仕上がります。</p></details>
+      <details><summary>画像はサーバーへ送信されますか？</summary><p>送信しません。画像処理はブラウザ内で完結します。</p></details>
+      <details><summary>写真にも使えますか？</summary><p>利用できますが、階調を多く含む写真では「慎重」または「自然減色」がおすすめです。</p></details>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

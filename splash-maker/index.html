@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>スプラッシュ画像メーカー | インク・泡・丸の飛沫SVGを作成 | Holometer</title>
+  <meta name="description" content="インク爆発、飛沫、泡、丸を組み合わせたスプラッシュ素材を生成。色を選び、透明背景のSVGで無料保存できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="theme-color" content="#0146EA">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./splash-maker.css?v=20260826-preview-size1">
+  <script src="./splash-engine.js?v=20260825-ink1" defer></script>
+  <script src="./splash-maker.js?v=20260825-ink1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="sm-intro" aria-labelledby="page-title">
+      <p class="sm-eyebrow">SPLASH SVG MAKER</p>
+      <h1 id="page-title">スプラッシュ<wbr>画像メーカー</h1>
+      <p>インク、泡、丸を組み合わせて、勢いのある飛び散り素材を作れます。</p>
+    </section>
+
+    <div class="sm-layout">
+      <section class="sm-panel sm-preview-panel" aria-labelledby="preview-title">
+        <div class="sm-panel-title">
+          <div>
+            <span>PREVIEW</span>
+            <h2 id="preview-title">仕上がり</h2>
+          </div>
+          <output id="shapeMeta">インク爆発 / 横長 16:9 / 2色</output>
+        </div>
+
+        <div class="sm-stage is-transparent" id="splashStage">
+          <div id="splashPreview" role="img" aria-label="作成中のスプラッシュ画像"></div>
+        </div>
+
+        <div class="sm-primary-actions">
+          <button class="sm-secondary-button" id="newShapeButton" type="button">別の形</button>
+          <button class="sm-primary-button" id="downloadButton" type="button">SVGで保存</button>
+        </div>
+        <button class="sm-copy-button" id="copyButton" type="button">SVGをコピー</button>
+        <p class="sm-status" id="statusMessage" aria-live="polite"></p>
+        <p class="sm-privacy">生成と保存は、このブラウザの中だけで行います。</p>
+      </section>
+
+      <form class="sm-panel sm-settings" id="splashForm" autocomplete="off">
+        <div class="sm-panel-title">
+          <div>
+            <span>SETTINGS</span>
+            <h2>形と色</h2>
+          </div>
+          <button class="sm-text-button" id="resetButton" type="button">初期設定</button>
+        </div>
+
+        <fieldset class="sm-fieldset">
+          <legend>形</legend>
+          <div class="sm-preset-grid" id="presetOptions">
+            <button type="button" data-preset="ink" aria-pressed="true"><b>インク爆発</b><small>太い塊と細い飛沫を一体化</small></button>
+            <button type="button" data-preset="energy" aria-pressed="false"><b>勢いのある飛沫</b><small>長く伸びるインクを全方向へ</small></button>
+            <button type="button" data-preset="bubble" aria-pressed="false"><b>バブル</b><small>塗り円とリングを重ねる</small></button>
+            <button type="button" data-preset="circles" aria-pressed="false"><b>丸スタンプ</b><small>大小の塗り円だけで構成</small></button>
+            <button type="button" data-preset="spray" aria-pressed="false"><b>スプレー</b><small>細かな粒を広く飛ばす</small></button>
+            <button type="button" data-preset="soft" aria-pressed="false"><b>インクだまり</b><small>丸い面をゆるく重ねる</small></button>
+          </div>
+        </fieldset>
+
+        <div class="sm-grid-two">
+          <label class="sm-field">
+            <span>画像サイズ</span>
+            <select id="sizeSelect">
+              <option value="wide">横長 16:9</option>
+              <option value="square">正方形</option>
+              <option value="portrait">縦長 4:5</option>
+              <option value="story">ストーリー 9:16</option>
+            </select>
+          </label>
+          <label class="sm-field">
+            <span>色の数</span>
+            <select id="colorCountSelect">
+              <option value="1">1色</option>
+              <option value="2" selected>2色</option>
+              <option value="3">3色</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset class="sm-fieldset">
+          <legend>色</legend>
+          <div class="sm-color-grid">
+            <label><input id="mainColor" type="color" value="#62f23d"><span><b>手前</b><small>#62F23D</small></span></label>
+            <label id="backColorField"><input id="backColor" type="color" value="#f52a8a"><span><b>下地</b><small>#F52A8A</small></span></label>
+            <label id="accentColorField" hidden><input id="accentColor" type="color" value="#ffd43b"><span><b>差し色</b><small>#FFD43B</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="sm-fieldset">
+          <legend>背景</legend>
+          <div class="sm-background-options" role="radiogroup" aria-label="背景">
+            <label><input type="radio" name="background" value="transparent" checked><span>透明</span></label>
+            <label><input type="radio" name="background" value="white"><span>白</span></label>
+            <label><input type="radio" name="background" value="custom"><span>好きな色</span></label>
+            <input id="backgroundColor" type="color" value="#ffffff" aria-label="背景色" disabled>
+          </div>
+        </fieldset>
+
+        <details class="sm-advanced">
+          <summary>細かく調整</summary>
+          <div class="sm-range-list">
+            <label><span>中央の面 <output id="bodyOutput">56</output></span><input id="bodyRange" type="range" min="35" max="88" value="56"></label>
+            <label><span>突起の本数 <output id="spikesOutput">22</output></span><input id="spikesRange" type="range" min="4" max="30" value="22"></label>
+            <label><span>輪郭の揺れ <output id="roughnessOutput">82</output></span><input id="roughnessRange" type="range" min="0" max="100" value="82"></label>
+            <label><span>粒の数 <output id="dropletsOutput">44</output></span><input id="dropletsRange" type="range" min="0" max="60" value="44"></label>
+            <label><span>飛び散る距離 <output id="reachOutput">88</output></span><input id="reachRange" type="range" min="10" max="100" value="88"></label>
+          </div>
+          <label class="sm-seed-field" for="seedInput"><span>同じ形を再現する番号</span><input id="seedInput" type="number" min="1" max="2147483646" value="284731" inputmode="numeric"></label>
+        </details>
+      </form>
+    </div>
+
+    <section class="sm-guide" aria-labelledby="guide-title">
+      <div>
+        <p class="sm-eyebrow">HOW TO</p>
+        <h2 id="guide-title">3つ決めたら完成</h2>
+      </div>
+      <ol>
+        <li><span>1</span><div><b>形を選ぶ</b><p>インク、泡、丸など6種類。別の形を押すたび、飛び散り方が変わります。</p></div></li>
+        <li><span>2</span><div><b>色を決める</b><p>1〜3色と背景を選択。透明なら素材として重ねやすくなります。</p></div></li>
+        <li><span>3</span><div><b>SVGで保存</b><p>Illustrator、Affinity Designer、Inkscapeなどでも開けます。</p></div></li>
+      </ol>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>モザイクアートメーカー | 写真を並べて一枚の絵に | Holometer</title>
+  <meta name="description" content="元画像と手元の写真を使い、最大3000pxのフォトモザイクをブラウザ内で作成。PNG・JPEGで保存できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#0146ea">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./pixel-mosaic.css?v=20260826-preview-size1">
+  <script src="./pixel-mosaic.js?v=20260825-9" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="pm-intro" aria-labelledby="page-title">
+      <p class="pm-eyebrow">PHOTO MOSAIC MAKER</p>
+      <h1 id="page-title">モザイクアート<wbr>メーカー</h1>
+      <p>元画像と手元の写真フォルダを選ぶだけ。最大3,000pxのフォトモザイクをブラウザ内で作れます。</p>
+    </section>
+
+    <div class="pm-app" id="mosaicApp">
+      <section class="pm-panel pm-preview-panel" id="previewPanel" aria-labelledby="preview-title">
+        <div class="pm-panel-title">
+          <div>
+            <span>PREVIEW</span>
+            <h2 id="preview-title">仕上がり</h2>
+          </div>
+          <button class="pm-text-button" id="resetButton" type="button" disabled>最初から</button>
+        </div>
+
+        <div class="pm-stage" id="previewStage">
+          <canvas id="resultCanvas" role="img" aria-label="作成中のフォトモザイク"></canvas>
+          <button class="pm-empty" id="sourceDrop" type="button">
+            <span class="pm-empty-icon" aria-hidden="true">▦</span>
+            <strong>元画像を選ぶ</strong>
+            <span>完成形の見本になる画像を1枚</span>
+            <small>JPG・PNG・WebPなど / 長辺3,000pxで出力</small>
+          </button>
+          <div class="pm-stage-loading" id="stageLoading" hidden>
+            <span class="pm-spinner" aria-hidden="true"></span>
+            <strong id="stageLoadingTitle">準備中</strong>
+            <progress id="stageProgress" max="100" value="0"></progress>
+            <span id="stageProgressText">0%</span>
+          </div>
+        </div>
+        <input id="sourceInput" type="file" accept="image/*" hidden>
+
+        <div class="pm-result-meta" id="resultMeta" hidden>
+          <dl>
+            <div><dt>出力</dt><dd id="outputMeta">-</dd></div>
+            <div><dt>配置</dt><dd id="tileMeta">-</dd></div>
+            <div><dt>使用写真</dt><dd id="photoMeta">-</dd></div>
+            <div><dt>生成時間</dt><dd id="timeMeta">-</dd></div>
+          </dl>
+        </div>
+
+        <div class="pm-preview-actions">
+          <button class="pm-secondary-button" id="changeSourceButton" type="button">元画像を選ぶ</button>
+          <div class="pm-save-group">
+            <select id="exportFormat" aria-label="保存形式">
+              <option value="png">PNG</option>
+              <option value="jpeg">JPEG</option>
+            </select>
+            <button class="pm-primary-button" id="saveButton" type="button" disabled>画像を保存</button>
+          </div>
+        </div>
+        <p class="pm-status" id="statusMessage" aria-live="polite">元画像とタイル写真を選んでください。</p>
+        <p class="pm-privacy"><strong>写真はアップロードしません。</strong>解析・生成・保存は、この端末のブラウザ内だけで行います。</p>
+      </section>
+
+      <section class="pm-panel pm-settings" aria-labelledby="settings-title">
+        <div class="pm-panel-title">
+          <div>
+            <span>SETTINGS</span>
+            <h2 id="settings-title">素材と仕上がり</h2>
+          </div>
+          <output id="readyState">素材待ち</output>
+        </div>
+
+        <fieldset class="pm-fieldset">
+          <legend>1. タイルに使う写真</legend>
+          <button class="pm-photo-picker" id="photoDrop" type="button">
+            <strong id="photoPickerTitle">写真フォルダを選ぶ</strong>
+            <span id="photoPickerText">サブフォルダ内の画像も読み込みます</span>
+            <small>JPG・PNG・WebPなど / 2〜1,000枚</small>
+          </button>
+          <input id="folderInput" type="file" accept="image/*" multiple webkitdirectory directory hidden>
+          <input id="photosInput" type="file" accept="image/*" multiple hidden>
+          <button class="pm-text-button pm-files-fallback" id="photosButton" type="button">複数の写真を選ぶ</button>
+        </fieldset>
+
+        <fieldset class="pm-fieldset">
+          <legend>2. 生成モード</legend>
+          <div class="pm-mode-grid" role="radiogroup" aria-label="生成モード">
+            <label><input type="radio" name="mode" value="color"><span><b>色優先</b><small>元画像の色を重視</small></span></label>
+            <label><input type="radio" name="mode" value="balanced" checked><span><b>バランス</b><small>色と写真の種類を両立</small></span></label>
+            <label><input type="radio" name="mode" value="variety"><span><b>種類優先</b><small>多くの写真を使う</small></span></label>
+          </div>
+        </fieldset>
+
+        <fieldset class="pm-fieldset">
+          <legend>3. 出力と配置</legend>
+          <div class="pm-grid-two">
+            <label class="pm-field"><span>長辺</span><select id="maxDimension"><option value="1200" selected>1,200 px</option><option value="2000">2,000 px</option><option value="3000">3,000 px</option></select></label>
+            <label class="pm-field"><span>タイルサイズ</span><select id="tileSize"><option value="12" selected>12 px（非常に細かい）</option><option value="24">24 px（細かい）</option><option value="36">36 px</option><option value="48">48 px（標準）</option><option value="64">64 px</option><option value="80">80 px（大きい）</option></select></label>
+          </div>
+          <label class="pm-field"><span>白い部分</span><select id="whiteHandling"><option value="bright" selected>明るい写真を優先</option><option value="normal">通常の色合わせ</option><option value="blank">白いまま残す</option></select></label>
+          <label class="pm-check"><input id="avoidDuplicates" type="checkbox" checked><span><b>同じ・似た写真を近くへ置かない</b><small>3タイル以内の繰り返しを抑えます</small></span></label>
+          <label class="pm-number"><span><b>写真1枚の最大使用回数</b><small>0は制限なし</small></span><input id="maximumUses" type="number" min="0" max="9999" value="0" inputmode="numeric"></label>
+          <div class="pm-composite-control">
+            <label for="sourceOverlay"><span><b>元画像を重ねて合成</b><output id="sourceOverlayOutput">8%</output></span><input id="sourceOverlay" type="range" min="0" max="100" value="8" step="1"></label>
+            <small>生成後も0〜100%でリアルタイム調整できます</small>
+          </div>
+        </fieldset>
+
+        <details class="pm-advanced">
+          <summary>細かく調整</summary>
+          <div class="pm-range-list">
+            <label><span>色の再現 <output id="colorCorrectionOutput">55%</output></span><input id="colorCorrection" type="range" min="0" max="100" value="55" step="5"><small>高くするほど、元画像の色を幅広く反映します</small></label>
+          </div>
+          <div class="pm-seed-row">
+            <label for="placementSeed"><span>配置パターン</span><input id="placementSeed" type="number" min="1" max="4294967295" value="1" inputmode="numeric"></label>
+            <button class="pm-secondary-button" id="shuffleButton" type="button">別の配置</button>
+          </div>
+        </details>
+
+        <button class="pm-primary-button pm-generate" id="generateButton" type="button" disabled>モザイクアートを作る</button>
+        <button class="pm-secondary-button pm-cancel" id="cancelButton" type="button" hidden>生成を中止</button>
+        <p class="pm-settings-note">写真が多いほど選択肢が増え、自然なモザイクになります。最初は50枚以上がおすすめです。</p>
+      </section>
+    </div>
+
+    <section class="pm-guide" aria-labelledby="guide-title">
+      <div><p class="pm-eyebrow">HOW TO</p><h2 id="guide-title">3ステップで完成</h2></div>
+      <ol>
+        <li><span>1</span><div><b>元画像を選ぶ</b><p>人物、ロゴ、イラストなど完成形の見本を選びます。</p></div></li>
+        <li><span>2</span><div><b>タイル写真を用意</b><p>自分で撮影した写真や、使用許可のある画像を2枚以上選びます。</p></div></li>
+        <li><span>3</span><div><b>生成して保存</b><p>色と明暗が近い写真を配置し、PNGまたはJPEGで保存します。</p></div></li>
+      </ol>
+    </section>
+
+    <section class="pm-about" aria-labelledby="about-title">
+      <p class="pm-eyebrow">ABOUT</p>
+      <h2 id="about-title">写真の内容を残したまま、遠くから見ると一枚の絵に。</h2>
+      <p>各タイルを平均色だけでなく、明るい場所と暗い場所の並びでも比較します。同じ写真が規則的に並ばないよう分散しながら、元画像の輪郭を再現します。</p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

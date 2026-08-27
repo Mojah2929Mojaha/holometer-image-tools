@@ -1,0 +1,107 @@
+:root {
+  --hm-bg: #f3f6f9;
+  --hm-surface: #ffffff;
+  --hm-surface-soft: #edf2f6;
+  --hm-line: #cbd6e0;
+  --hm-line-strong: #91a4b5;
+  --hm-copy: #173148;
+  --hm-copy-muted: #5f7180;
+  --hm-copy-faint: #83919f;
+  --hm-primary: #0146ea;
+  --hm-accent: #0146ea;
+  --hm-font-heading: "Avenir Next", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --hm-font-body: "Avenir Next", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --hm-font-display: var(--hm-font-heading);
+  --hm-font-mono: "SFMono-Regular", Consolas, monospace;
+  --hm-radius-card: 14px;
+  --hm-radius-inner: 9px;
+  --hm-tap-min: 44px;
+}
+
+.hm-tool-shell .repo-header {
+  box-sizing: border-box;
+  width: min(1420px, calc(100% - 48px));
+  min-height: 68px;
+  margin-inline: auto;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--hm-line);
+  background: transparent;
+}
+
+.hm-tool-shell .repo-brand {
+  min-width: max-content;
+  min-height: var(--hm-tap-min);
+  display: inline-flex;
+  align-items: center;
+  color: var(--hm-copy);
+  font: 900 0.92rem/1 var(--hm-font-heading);
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.hm-tool-shell .repo-nav {
+  min-width: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.hm-tool-shell .repo-nav::-webkit-scrollbar { display: none; }
+
+.hm-tool-shell .repo-nav a {
+  min-width: max-content;
+  min-height: var(--hm-tap-min);
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  color: var(--hm-copy-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.hm-tool-shell .repo-nav a:hover,
+.hm-tool-shell .repo-nav a:focus-visible { color: var(--hm-primary); }
+
+.hm-tool-shell .repo-footer {
+  box-sizing: border-box;
+  width: min(1420px, calc(100% - 48px));
+  min-height: 88px;
+  margin: 56px auto 0;
+  padding: 22px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid var(--hm-line);
+  color: var(--hm-copy-muted);
+  font: 700 0.78rem/1.5 var(--hm-font-body);
+}
+
+.hm-tool-shell .repo-footer nav { display: flex; flex-wrap: wrap; gap: 16px; }
+.hm-tool-shell .repo-footer a { color: inherit; text-underline-offset: 4px; }
+
+@media (max-width: 760px) {
+  .hm-tool-shell .repo-header {
+    width: min(100% - 24px, 1420px);
+    padding-top: 10px;
+    align-items: stretch;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .hm-tool-shell .repo-brand { align-self: flex-start; }
+  .hm-tool-shell .repo-nav { width: 100%; justify-content: flex-start; }
+  .hm-tool-shell .repo-nav a { padding-inline: 6px; font-size: 0.69rem; }
+  .hm-tool-shell .repo-footer { width: min(100% - 24px, 1420px); align-items: flex-start; flex-direction: column; }
+}

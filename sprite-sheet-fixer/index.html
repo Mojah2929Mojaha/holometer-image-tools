@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI生成スプライトシート補正・分割ツール | Holometer</title>
+  <meta name="description" content="AI生成で不揃いになったスプライトシートを自動分割し、フレームサイズ、足元、背景透過、パレットを揃える無料Webツール。PNG ZIP・GIF・MP4で保存できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#0146ea">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./styles.css?v=20260827-3">
+  <script src="../pixel-maker/vendor/fflate.js?v=0.8.2" defer></script>
+  <script src="../video-frame-tool/vendor/ffmpeg.js?v=0.12.15" defer></script>
+  <script src="../video-frame-tool/video-encoder.js?v=20260824-gif1" defer></script>
+  <script src="./engine.js?v=20260827-1" defer></script>
+  <script src="./app.js?v=20260827-2" defer></script>
+</head>
+<body class="hm-tool-shell sprite-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="sprite-hero" aria-labelledby="page-title">
+      <p>SPRITE SHEET REPAIR</p>
+      <h1 id="page-title">AI生成<br><span>スプライト補正</span></h1>
+      <p>不揃いなコマを分割し、同じサイズ・位置・色へ揃えます。</p>
+      <div class="sprite-badges" aria-label="主な機能">
+        <span>GRID DETECTION</span><span>FRAME ALIGN</span><span>PALETTE</span><span>LOCAL PROCESSING</span>
+      </div>
+    </section>
+
+    <section class="sprite-workspace" id="workspace" aria-label="スプライトシート補正ツール">
+      <section class="sprite-panel sprite-preview" aria-labelledby="preview-title">
+        <div class="sprite-panel-head">
+          <div><span>PREVIEW</span><h2 id="preview-title">補正結果</h2></div>
+          <output id="sourceMeta">画像を選んでください</output>
+        </div>
+
+        <div class="sprite-stage" id="stage">
+          <button class="sprite-empty" id="emptyButton" type="button">
+            <span aria-hidden="true">4 × 2</span>
+            <strong>スプライトシートを選ぶ</strong>
+            <small>PNG・JPG・WebP / 20MB・2400万画素まで</small>
+          </button>
+          <canvas id="sourceCanvas" aria-label="元画像と分割線" hidden></canvas>
+          <canvas id="resultCanvas" aria-label="補正後のスプライトシート" hidden></canvas>
+          <canvas id="animationCanvas" aria-label="補正後フレームのアニメーション" hidden></canvas>
+        </div>
+
+        <div class="sprite-view-switch" role="group" aria-label="プレビュー表示">
+          <button type="button" data-view="source" aria-pressed="false">分割線</button>
+          <button type="button" data-view="result" aria-pressed="true">補正後</button>
+          <button type="button" data-view="animation" aria-pressed="false">動きを確認</button>
+        </div>
+
+        <div class="sprite-preview-actions">
+          <button class="sprite-secondary" id="changeButton" type="button" disabled>別の画像</button>
+          <button class="sprite-secondary" id="demoButton" type="button">サンプルを試す</button>
+        </div>
+        <p class="sprite-status" id="status" aria-live="polite">画像処理はブラウザ内だけで行います。</p>
+
+        <dl class="sprite-stats" id="stats" hidden>
+          <div><dt>フレーム</dt><dd id="frameStat">-</dd></div>
+          <div><dt>1コマ</dt><dd id="sizeStat">-</dd></div>
+          <div><dt>使用色</dt><dd id="colorStat">-</dd></div>
+          <div><dt>足元のずれ</dt><dd id="baselineStat">-</dd></div>
+          <div><dt>透過した画素</dt><dd id="removedStat">-</dd></div>
+          <div><dt>要確認</dt><dd id="warningStat">-</dd></div>
+        </dl>
+      </section>
+
+      <section class="sprite-panel sprite-settings" aria-labelledby="settings-title">
+        <div class="sprite-panel-head">
+          <div><span>SETTINGS</span><h2 id="settings-title">シートを整える</h2></div>
+          <button class="sprite-reset" id="resetButton" type="button" disabled>リセット</button>
+        </div>
+
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+        <div class="sprite-file-actions">
+          <button class="sprite-file-button" id="fileButton" type="button"><b>01</b><span><strong>画像を選ぶ</strong><small>1枚のシートを読み込み</small></span></button>
+          <button class="sprite-file-button sprite-file-button--sample" id="sampleButton" type="button"><b>DEMO</b><span><strong>サンプル</strong><small>不揃いな8コマで確認</small></span></button>
+        </div>
+
+        <fieldset class="sprite-fieldset">
+          <legend>02　分割する</legend>
+          <div class="sprite-fieldset-heading">
+            <p>青い分割線が各コマの外側へ来るように調整します。</p>
+            <button class="sprite-inline-button" id="detectButton" type="button" disabled>もう一度自動検出</button>
+          </div>
+          <div class="sprite-input-grid sprite-input-grid--two">
+            <label><span>横のコマ数</span><input id="columnsInput" type="number" min="1" max="16" step="1" value="4" inputmode="numeric"></label>
+            <label><span>縦のコマ数</span><input id="rowsInput" type="number" min="1" max="16" step="1" value="2" inputmode="numeric"></label>
+          </div>
+          <details class="sprite-details">
+            <summary>余白・コマ間隔も調整</summary>
+            <div class="sprite-input-grid sprite-input-grid--four">
+              <label><span>左右余白</span><input id="offsetXInput" type="number" min="0" max="999" step="1" value="0" inputmode="numeric"></label>
+              <label><span>上下余白</span><input id="offsetYInput" type="number" min="0" max="999" step="1" value="0" inputmode="numeric"></label>
+              <label><span>横の間隔</span><input id="gapXInput" type="number" min="0" max="999" step="1" value="0" inputmode="numeric"></label>
+              <label><span>縦の間隔</span><input id="gapYInput" type="number" min="0" max="999" step="1" value="0" inputmode="numeric"></label>
+            </div>
+          </details>
+          <p class="sprite-inline-note" id="gridStatus">画像を選ぶと列数と行数を提案します。</p>
+        </fieldset>
+
+        <fieldset class="sprite-fieldset" id="correctionSettings" disabled>
+          <legend>03　揃える</legend>
+          <label class="sprite-check">
+            <input id="backgroundInput" type="checkbox" checked>
+            <span><b>外周の背景を透明にする</b><small>外側からつながった背景色だけを削除</small></span>
+          </label>
+          <label class="sprite-range" id="toleranceControl">
+            <span><b>背景色の判定</b><output id="toleranceOutput">26</output></span>
+            <input id="toleranceInput" type="range" min="4" max="80" step="1" value="26">
+          </label>
+          <div class="sprite-input-grid sprite-input-grid--two">
+            <label><span>フレームサイズ</span><select id="sizingInput"><option value="trim8" selected>被写体に合わせ8px単位</option><option value="cell">元のマス目を維持</option></select></label>
+            <label><span>周囲の余白</span><input id="paddingInput" type="number" min="0" max="16" step="1" value="2" inputmode="numeric"></label>
+          </div>
+          <div class="sprite-choice" role="group" aria-label="位置合わせの基準">
+            <label><input type="radio" name="alignment" value="feet" checked><span><b>足元</b><small>歩行・Actor向け</small></span></label>
+            <label><input type="radio" name="alignment" value="center"><span><b>中央</b><small>エフェクト向け</small></span></label>
+            <label><input type="radio" name="alignment" value="head"><span><b>頭頂</b><small>顔・バストアップ向け</small></span></label>
+            <label><input type="radio" name="alignment" value="none"><span><b>揃えない</b><small>分割だけ行う</small></span></label>
+          </div>
+          <label class="sprite-select-wide"><span>全コマの色を統一</span><select id="paletteInput"><option value="keep">元の色を維持</option><option value="64">64色</option><option value="32" selected>32色</option><option value="16">16色</option></select></label>
+        </fieldset>
+
+        <fieldset class="sprite-fieldset" id="previewSettings" disabled>
+          <legend>04　動きと出力</legend>
+          <div class="sprite-input-grid sprite-input-grid--two">
+            <label><span>再生・動画速度</span><select id="fpsInput"><option value="4">4 fps</option><option value="6" selected>6 fps</option><option value="8">8 fps</option><option value="12">12 fps</option></select></label>
+            <label><span>出力する列数</span><select id="exportColumnsInput"><option value="auto" selected>自動</option><option value="1">1列</option><option value="2">2列</option><option value="4">4列</option><option value="8">8列</option></select></label>
+          </div>
+        </fieldset>
+      </section>
+    </section>
+
+    <section class="sprite-frames" id="framesSection" aria-labelledby="frames-title" hidden>
+      <div class="sprite-section-head">
+        <div><p>FRAME ORDER</p><h2 id="frames-title">使うコマと順番</h2></div>
+        <output id="frameCount">0 / 0コマ</output>
+      </div>
+      <p>矢印で順番を変え、使わないコマは外せます。番号順にアニメーションと保存へ反映します。</p>
+      <div class="sprite-frame-list" id="frameList"></div>
+    </section>
+
+    <section class="sprite-export" id="exportSection" aria-labelledby="export-title" hidden>
+      <div>
+        <p>EXPORT</p>
+        <h2 id="export-title">そのまま使える形で保存</h2>
+        <span id="exportSummary">補正後のコマをPNGで保存します。</span>
+      </div>
+      <div class="sprite-export-controls">
+        <label class="sprite-export-color" for="movieBackgroundInput"><span>GIF・MP4の背景</span><input id="movieBackgroundInput" type="color" value="#101820"></label>
+        <div class="sprite-export-actions">
+          <button class="sprite-primary" id="sheetButton" type="button">スプライトシートPNG</button>
+          <button class="sprite-secondary" id="zipButton" type="button">コマ別PNG ZIP</button>
+          <button class="sprite-secondary" id="gifButton" type="button">GIFアニメ</button>
+          <button class="sprite-secondary" id="mp4Button" type="button">MP4動画</button>
+        </div>
+        <progress id="exportProgress" max="1" value="0" hidden></progress>
+        <output id="exportProgressLabel" aria-live="polite" hidden></output>
+      </div>
+    </section>
+
+    <section class="sprite-guide" aria-labelledby="guide-title">
+      <div class="sprite-guide-intro"><p>WORKFLOW</p><h2 id="guide-title">自動で8割、最後は目で確認</h2></div>
+      <ol>
+        <li><span>01</span><b>分割線を確認</b><p>自動検出が違う時だけ、列数・行数・余白を直します。</p></li>
+        <li><span>02</span><b>基準位置を揃える</b><p>歩行は足元、顔は頭頂、エフェクトは中央を選びます。</p></li>
+        <li><span>03</span><b>動かして保存</b><p>順番と色揺れを確認し、PNG・ZIP・GIF・MP4で保存します。</p></li>
+      </ol>
+    </section>
+
+    <section class="sprite-diagnostics" aria-labelledby="diagnostics-title">
+      <div><p>CHECK</p><h2 id="diagnostics-title">数字は確認箇所を探すために表示</h2></div>
+      <dl>
+        <div><dt>足元のずれ</dt><dd>整列後の基準位置が一致しているか</dd></div>
+        <div><dt>要確認</dt><dd>半透明・孤立ピクセルなど、目視したい候補</dd></div>
+        <div><dt>使用色</dt><dd>全フレームで共有しているパレットの色数</dd></div>
+      </dl>
+    </section>
+
+    <section class="sprite-faq" aria-labelledby="faq-title">
+      <p>FAQ</p><h2 id="faq-title">よくある質問</h2>
+      <details><summary>画像はサーバーへ送信されますか？</summary><p>送信しません。分割、透過、減色、PNG作成はブラウザ内で行います。</p></details>
+      <details><summary>自動分割が外れた場合は？</summary><p>「分割線」表示へ切り替え、横・縦のコマ数を修正してください。外側に余白やコマ間隔がある場合も手動指定できます。</p></details>
+      <details><summary>背景とキャラクターが同じ色でも大丈夫ですか？</summary><p>外周からつながる背景だけを削除しますが、被写体が端へ接している場合は巻き込むことがあります。判定を弱めるか、背景透過を切って保存してください。</p></details>
+      <details><summary>8の倍数でなければ使えませんか？</summary><p>必須ではありません。「被写体に合わせ8px単位」はゲーム素材へ展開しやすい目安です。元のサイズを維持する設定も選べます。</p></details>
+      <details><summary>GIF・MP4の作成に通信は必要ですか？</summary><p>初回だけ動画エンジンを読み込みます。画像データの合成と動画化は端末内で行い、選んだ画像をサーバーへ送信しません。</p></details>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>GPL-2.0-or-later app; see LICENSES.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

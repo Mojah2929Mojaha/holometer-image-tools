@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MP4 to PNG Converter — Extract All Frames & Download ZIP | Holometer</title>
+  <meta name="description" content="Convert every MP4 frame to PNG and download them as a ZIP. Create MP4 or animated GIF files from images or an image ZIP, free and without uploads or signup.">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#0647d8">
+  <link rel="stylesheet" href="../../assets/open-source.css">
+  <link rel="stylesheet" href="../styles.css?v=20260824-gif1">
+  <script src="../vendor/ffmpeg.js?v=0.12.15" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+  <script src="./app.js?v=20260825-en1" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="Choose a tool">
+      <a href="../../pixel-maker/">Pixel</a><a href="../../pixel-mosaic/">Mosaic</a><a href="../../color-cleaner/">Colors</a><a href="../../video-frame-tool/">Video / Frames</a><a href="../../pattern-maker/">Patterns</a><a href="../../splash-maker/">Splash</a><a href="../../sprite-sheet-fixer/">Sprites</a><a href="../../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="tool-intro" aria-labelledby="page-title">
+      <p class="tool-eyebrow">VIDEO FRAME TOOL</p>
+      <h1 id="page-title">Extract every MP4 frame<br>as PNG.</h1>
+      <p>Download every frame in one ZIP, or create MP4 and animated GIF files from image sequences. Files are processed only in this browser.</p>
+    </section>
+
+    <section class="mode-tabs" role="tablist" aria-label="Conversion direction">
+      <button id="videoTab" type="button" role="tab" aria-selected="true" aria-controls="videoPanel">MP4 → PNG & ZIP</button>
+      <button id="imagesTab" type="button" role="tab" aria-selected="false" aria-controls="imagesPanel">Images → MP4 & GIF</button>
+    </section>
+
+    <section class="tool-panel" id="videoPanel" role="tabpanel" aria-labelledby="videoTab">
+      <div class="panel-heading">
+        <div><span>MP4 TO PNG</span><h2>Extract frames from a video</h2></div>
+        <p>Convert every video frame to a numbered PNG and package them in a ZIP.</p>
+      </div>
+      <button class="drop-zone" id="videoDrop" type="button">
+        <span class="drop-icon" aria-hidden="true">▶</span>
+        <strong>Choose an MP4</strong>
+        <span>You can also drop files here</span>
+        <small>MP4 / up to 500MB</small>
+      </button>
+      <input id="videoInput" type="file" accept="video/mp4,.mp4" hidden>
+      <div class="selection" id="videoSelection" hidden>
+        <div><b id="videoName">-</b><span id="videoMeta">-</span></div>
+        <button id="videoChange" type="button">Choose again</button>
+      </div>
+      <button class="primary-button" id="extractButton" type="button" disabled>Extract PNGs and save ZIP</button>
+    </section>
+
+    <section class="tool-panel" id="imagesPanel" role="tabpanel" aria-labelledby="imagesTab" hidden>
+      <div class="panel-heading">
+        <div><span>IMAGES TO ANIMATION</span><h2>Create an animation from images</h2></div>
+        <p>Sort images or images in a ZIP by filename and create an MP4 or animated GIF.</p>
+      </div>
+      <button class="drop-zone" id="imagesDrop" type="button">
+        <span class="drop-icon image-icon" aria-hidden="true">▧</span>
+        <strong>Choose images or ZIP</strong>
+        <span>You can also drop files here</span>
+        <small>PNG, JPG, WebP or ZIP / up to 1,000 images and 500MB total</small>
+      </button>
+      <input id="imagesInput" type="file" accept="image/png,image/jpeg,image/webp,.zip,application/zip" multiple hidden>
+      <div class="selection" id="imagesSelection" hidden>
+        <div><b id="imagesName">-</b><span id="imagesMeta">-</span></div>
+        <button id="imagesChange" type="button">Choose again</button>
+      </div>
+      <div class="movie-settings">
+        <label>Frame rate
+          <select id="fpsSelect">
+            <option value="8">8 fps</option>
+            <option value="12">12 fps</option>
+            <option value="15">15 fps</option>
+            <option value="24" selected>24 fps</option>
+            <option value="30">30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </label>
+        <fieldset>
+          <legend>Background color</legend>
+          <label><input type="radio" name="background" value="#000000" checked> Black</label>
+          <label><input type="radio" name="background" value="#ffffff"> White</label>
+        </fieldset>
+      </div>
+      <div class="movie-output-actions">
+        <button class="primary-button" id="movieButton" type="button" disabled>Save MP4</button>
+        <button class="primary-button" id="gifButton" type="button" disabled>Save animated GIF</button>
+      </div>
+    </section>
+
+    <section class="progress-card" id="progressCard" aria-live="polite" hidden>
+      <div><b id="statusTitle">Preparing</b><span id="statusDetail">Loading the conversion engine.</span></div>
+      <progress id="progressBar" max="1" value="0"></progress>
+      <button id="cancelButton" type="button">Cancel</button>
+    </section>
+
+    <p class="notice" id="notice" role="status" aria-live="polite">The first conversion downloads about 32MB. Download progress and elapsed time are shown while processing.</p>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <p class="section-label">HOW TO</p>
+      <h2 id="guide-title">Choose, convert and save</h2>
+      <ol>
+        <li><b>Choose files</b><span>Choose one MP4, an image sequence or an image ZIP.</span></li>
+        <li><b>Convert in your browser</b><span>Processing stays on this device without uploads.</span></li>
+        <li><b>Save everything</b><span>Save PNG frames as a ZIP, or save image sequences as MP4 or animated GIF.</span></li>
+      </ol>
+      <p class="guide-note">Long videos and high-resolution images can use substantial memory. Start with a short sample.</p>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>GPL-2.0-or-later app; see LICENSES.</span><nav><a href="../../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>

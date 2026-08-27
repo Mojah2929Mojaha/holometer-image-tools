@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Holometer Image Tools — Open Source Browser Tools</title>
+  <meta name="description" content="ドット絵、フォトモザイク、減色、動画フレーム、背景パターン、スプラッシュ、スプライト、GB Studio向け変換をブラウザ内で行うオープンソース集。">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./assets/home.css">
+</head>
+<body>
+  <header class="home-header">
+    <a href="./">Holometer Image Tools</a>
+    <nav><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">GitHub</a><a href="https://holometer.net/tools/">Live site</a></nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p>OPEN SOURCE / LOCAL PROCESSING</p>
+      <h1>画像を、<br>ブラウザの中で。</h1>
+      <div>
+        <p>画像や動画をサーバーへ送らず、端末内で変換する8つのツールです。クローン後はビルドなしで動かせます。</p>
+        <a href="#tools">ツールを見る ↓</a>
+      </div>
+    </section>
+
+    <section class="tools" id="tools" aria-labelledby="tools-title">
+      <div class="section-heading"><p>TOOLS</p><h2 id="tools-title">8 browser tools</h2></div>
+      <div class="tool-grid">
+        <a href="./pixel-maker/"><span>01 / GPL-2.0+</span><h3>ドット絵メーカー</h3><p>格子検出、減色、手直し、スプライト・動画出力。</p></a>
+        <a href="./pixel-mosaic/"><span>02 / MIT</span><h3>モザイクアート</h3><p>手元の写真を色と明暗で配置し、一枚の絵へ。</p></a>
+        <a href="./color-cleaner/"><span>03 / MIT</span><h3>画像減色</h3><p>近い色と生成AI画像の細かな色ムラを整理。</p></a>
+        <a href="./video-frame-tool/"><span>04 / GPL-2.0+</span><h3>動画・連番画像</h3><p>MP4からPNG ZIP、画像列からMP4・GIFへ。</p></a>
+        <a href="./pattern-maker/"><span>05 / MIT</span><h3>背景パターン</h3><p>37種類のシームレス柄をPNG・CSSで出力。</p></a>
+        <a href="./splash-maker/"><span>06 / MIT</span><h3>スプラッシュ画像</h3><p>seedで再現できる飛沫や泡をSVGで生成。</p></a>
+        <a href="./sprite-sheet-fixer/"><span>07 / GPL-2.0+</span><h3>スプライト補正</h3><p>分割、整列、背景透過、共通パレット化、動画出力。</p></a>
+        <a href="./gb-studio-converter/"><span>08 / MIT</span><h3>GB Studio変換</h3><p>背景・Sprite・Actorを変換し規格を診断。</p></a>
+      </div>
+    </section>
+
+    <section class="about">
+      <div><p>RUN LOCALLY</p><h2>ビルド不要</h2></div>
+      <pre><code>python3 -m http.server 8080</code></pre>
+      <p><code>http://localhost:8080/</code> を開いてください。動画機能だけは実行時にFFmpegのWebAssemblyを取得します。</p>
+    </section>
+  </main>
+
+  <footer><span>© 2026 Holometer contributors</span><a href="./README.md">README</a><a href="./THIRD_PARTY_NOTICES.md">Licenses</a></footer>
+</body>
+</html>

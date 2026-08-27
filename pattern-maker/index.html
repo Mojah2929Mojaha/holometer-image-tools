@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ja" data-theme="light_apple">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>背景パターンメーカー | 和柄・チェック・ドット絵37種類 | Holometer</title>
+  <meta name="description" content="ボーダー、ドット、チェック、千鳥格子、幾何学、和柄、ドット絵、迷彩など37種類のシームレスパターンをブラウザで作成。PNG・CSSで無料保存できます。">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <meta name="theme-color" content="#0146EA">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./pattern-maker.css?v=20260826-preview-size1">
+  <script src="./pattern-engine.js?v=20260825-reference2" defer></script>
+  <script src="./pattern-maker.js?v=20260825-reference2" defer></script>
+</head>
+<body class="hm-tool-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a><a href="../pixel-mosaic/">モザイク</a><a href="../color-cleaner/">色整理</a><a href="../video-frame-tool/">動画・連番</a><a href="../pattern-maker/">パターン</a><a href="../splash-maker/">スプラッシュ</a><a href="../sprite-sheet-fixer/">スプライト</a><a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="pm-intro" aria-labelledby="page-title">
+      <p class="pm-eyebrow">SEAMLESS PATTERN MAKER</p>
+      <h1 id="page-title">背景パターン<wbr>メーカー</h1>
+      <p>柄を選び、色を変えるだけ。つなぎ目なく繰り返せる背景を作れます。</p>
+    </section>
+
+    <div class="pm-layout">
+      <section class="pm-panel pm-preview-panel" aria-labelledby="preview-title">
+        <div class="pm-panel-title">
+          <div>
+            <span>PREVIEW</span>
+            <h2 id="preview-title">仕上がり</h2>
+          </div>
+          <output id="patternMeta">斜めボーダー / 1024 × 1024</output>
+        </div>
+
+        <div class="pm-stage" id="patternStage">
+          <canvas id="patternCanvas" width="900" height="900" aria-label="作成中のパターン画像"></canvas>
+        </div>
+
+        <div class="pm-primary-actions">
+          <div class="pm-tile-action">
+            <button class="pm-secondary-button" id="downloadTileButton" type="button">ループ用タイルPNG</button>
+            <label><span>保存倍率</span><select id="tileScaleSelect" aria-label="タイルPNGの保存倍率"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
+          </div>
+          <button class="pm-primary-button" id="downloadButton" type="button">指定サイズPNG</button>
+        </div>
+        <button class="pm-copy-button" id="copyCssButton" type="button">背景CSSをコピー</button>
+        <p class="pm-status" id="statusMessage" aria-live="polite"></p>
+        <p class="pm-privacy">画像生成と保存は、このブラウザの中だけで行います。</p>
+      </section>
+
+      <form class="pm-panel pm-settings" id="patternForm" autocomplete="off">
+        <div class="pm-panel-title">
+          <div>
+            <span>SETTINGS</span>
+            <h2>柄と色</h2>
+          </div>
+          <button class="pm-text-button" id="resetButton" type="button">柄を初期化</button>
+        </div>
+
+        <fieldset class="pm-fieldset">
+          <legend>柄</legend>
+          <div class="pm-pattern-categories" id="patternCategoryTabs" role="group" aria-label="柄のカテゴリ"></div>
+          <div class="pm-pattern-grid" id="patternOptions"></div>
+        </fieldset>
+
+        <fieldset class="pm-fieldset">
+          <legend>配色</legend>
+          <div class="pm-palette-list" aria-label="配色プリセット">
+            <button type="button" data-palette="#F5F0E6,#10243F,#E85D3F,#F2C14E"><span style="--a:#f5f0e6;--b:#10243f;--c:#e85d3f;--d:#f2c14e"></span>レトロ</button>
+            <button type="button" data-palette="#F7FBFF,#0146EA,#50C8FF,#FF67AD"><span style="--a:#f7fbff;--b:#0146ea;--c:#50c8ff;--d:#ff67ad"></span>ブルー</button>
+            <button type="button" data-palette="#F4EBD8,#3D5A40,#8BAE66,#C96A3D"><span style="--a:#f4ebd8;--b:#3d5a40;--c:#8bae66;--d:#c96a3d"></span>アース</button>
+            <button type="button" data-palette="#FFF7E8,#FF5C35,#FFB627,#006E90"><span style="--a:#fff7e8;--b:#ff5c35;--c:#ffb627;--d:#006e90"></span>シトラス</button>
+            <button type="button" data-palette="#F4F4F4,#171717,#737373,#D4D4D4"><span style="--a:#f4f4f4;--b:#171717;--c:#737373;--d:#d4d4d4"></span>モノクロ</button>
+            <button type="button" data-palette="#10121A,#B8FF2C,#FF3DCE,#45E6FF"><span style="--a:#10121a;--b:#b8ff2c;--c:#ff3dce;--d:#45e6ff"></span>ネオン</button>
+            <button type="button" data-palette="#596247,#2F412C,#796343,#1B211A"><span style="--a:#596247;--b:#2f412c;--c:#796343;--d:#1b211a"></span>森林迷彩</button>
+            <button type="button" data-palette="#D8C29D,#A98455,#E8D7B0,#6E5A3D"><span style="--a:#d8c29d;--b:#a98455;--c:#e8d7b0;--d:#6e5a3d"></span>砂漠迷彩</button>
+            <button type="button" data-palette="#D9D9D6,#7A817F,#3C4448,#15191C"><span style="--a:#d9d9d6;--b:#7a817f;--c:#3c4448;--d:#15191c"></span>都市迷彩</button>
+          </div>
+
+          <div class="pm-color-grid">
+            <div class="pm-color-card"><input id="color0" type="color" value="#f5f0e6" aria-label="背景色を選ぶ"><label for="colorHex0"><b>背景</b><input id="colorHex0" class="pm-color-hex" type="text" value="#F5F0E6" maxlength="7" spellcheck="false" aria-label="背景色のHEX値"></label></div>
+            <div class="pm-color-card"><input id="color1" type="color" value="#10243f" aria-label="色1を選ぶ"><label for="colorHex1"><b>色 1</b><input id="colorHex1" class="pm-color-hex" type="text" value="#10243F" maxlength="7" spellcheck="false" aria-label="色1のHEX値"></label></div>
+            <div class="pm-color-card"><input id="color2" type="color" value="#e85d3f" aria-label="色2を選ぶ"><label for="colorHex2"><b>色 2</b><input id="colorHex2" class="pm-color-hex" type="text" value="#E85D3F" maxlength="7" spellcheck="false" aria-label="色2のHEX値"></label></div>
+            <div class="pm-color-card"><input id="color3" type="color" value="#f2c14e" aria-label="色3を選ぶ"><label for="colorHex3"><b>色 3</b><input id="colorHex3" class="pm-color-hex" type="text" value="#F2C14E" maxlength="7" spellcheck="false" aria-label="色3のHEX値"></label></div>
+          </div>
+
+          <div class="pm-grid-two pm-color-options">
+            <label class="pm-field">
+              <span>使う色</span>
+              <select id="colorCountSelect">
+                <option value="2">2色（背景＋色1）</option>
+                <option value="3" selected>3色（背景＋色1・2）</option>
+                <option value="4">4色（背景＋色1・2・3）</option>
+              </select>
+            </label>
+            <label class="pm-check-field">
+              <input id="transparentToggle" type="checkbox">
+              <span><b>背景を透明にする</b><small>素材として重ねる場合</small></span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="pm-fieldset">
+          <legend>形を調整</legend>
+          <div class="pm-range-list">
+            <label><span>柄の大きさ <output id="scaleOutput">52px</output></span><input id="scaleRange" type="range" min="16" max="160" value="52"></label>
+            <label><span><span id="thicknessLabelText">線・点の太さ</span> <output id="thicknessOutput">20px</output></span><input id="thicknessRange" type="range" min="2" max="160" value="20"></label>
+            <label id="densityField"><span>密度 <output id="densityOutput">56</output></span><input id="densityRange" type="range" min="10" max="100" value="56"></label>
+            <label id="irregularityField"><span>形の乱れ <output id="irregularityOutput">48</output></span><input id="irregularityRange" type="range" min="0" max="100" value="48"></label>
+            <label id="angleField"><span>斜めの角度 <output id="angleOutput">45°</output></span><input id="angleRange" type="range" min="30" max="60" step="15" value="45"></label>
+          </div>
+          <div class="pm-dot-controls" id="dotColorControls" hidden>
+            <p>色別ドット調整</p>
+            <div class="pm-dot-control-list">
+              <div class="pm-dot-control" data-dot-index="0">
+                <div class="pm-dot-control-head"><i id="dotSwatch0"></i><b>色 1</b></div>
+                <div class="pm-dot-control-ranges">
+                  <label><span>大きさ <output id="dotSizeOutput0">20px</output></span><input id="dotSize0" type="range" min="2" max="96" value="20"></label>
+                  <label><span>上下 <output id="dotOffsetOutput0">0px</output></span><input id="dotOffset0" type="range" min="-160" max="160" value="0"></label>
+                </div>
+              </div>
+              <div class="pm-dot-control" data-dot-index="1">
+                <div class="pm-dot-control-head"><i id="dotSwatch1"></i><b>色 2</b></div>
+                <div class="pm-dot-control-ranges">
+                  <label><span>大きさ <output id="dotSizeOutput1">14px</output></span><input id="dotSize1" type="range" min="2" max="96" value="14"></label>
+                  <label><span>上下 <output id="dotOffsetOutput1">+14px</output></span><input id="dotOffset1" type="range" min="-160" max="160" value="14"></label>
+                </div>
+              </div>
+              <div class="pm-dot-control" data-dot-index="2">
+                <div class="pm-dot-control-head"><i id="dotSwatch2"></i><b>色 3</b></div>
+                <div class="pm-dot-control-ranges">
+                  <label><span>大きさ <output id="dotSizeOutput2">10px</output></span><input id="dotSize2" type="range" min="2" max="96" value="10"></label>
+                  <label><span>上下 <output id="dotOffsetOutput2">-14px</output></span><input id="dotOffset2" type="range" min="-160" max="160" value="-14"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <label class="pm-check-field pm-stagger-field" id="staggerField" hidden>
+            <input id="staggerToggle" type="checkbox">
+            <span><b>互い違いに並べる</b><small>2段目を半マスずらします</small></span>
+          </label>
+          <div class="pm-seed-row">
+            <label class="pm-field" for="seedInput"><span>同じ柄を再現する番号</span><input id="seedInput" type="text" value="pattern" maxlength="80"></label>
+            <button class="pm-secondary-button" id="randomSeedButton" type="button">別の配置</button>
+          </div>
+        </fieldset>
+
+        <fieldset class="pm-fieldset">
+          <legend>保存サイズ</legend>
+          <label class="pm-field">
+            <span>用途</span>
+            <select id="sizePresetSelect">
+              <option value="1024x1024">正方形 1024 × 1024</option>
+              <option value="1920x1080">横長 1920 × 1080</option>
+              <option value="1080x1920">縦長 1080 × 1920</option>
+              <option value="1200x630">OGP 1200 × 630</option>
+              <option value="custom">好きなサイズ</option>
+            </select>
+          </label>
+          <div class="pm-size-inputs">
+            <label class="pm-field"><span>横 px</span><input id="widthInput" type="number" min="64" max="4096" value="1024" inputmode="numeric"></label>
+            <span aria-hidden="true">×</span>
+            <label class="pm-field"><span>縦 px</span><input id="heightInput" type="number" min="64" max="4096" value="1024" inputmode="numeric"></label>
+          </div>
+        </fieldset>
+      </form>
+    </div>
+
+    <section class="pm-guide" aria-labelledby="guide-title">
+      <div>
+        <p class="pm-eyebrow">HOW TO</p>
+        <h2 id="guide-title">繰り返して使える背景</h2>
+      </div>
+      <ol>
+        <li><span>1</span><div><b>柄を選ぶ</b><p>定番、図形、和柄、ドット絵、ランダムの37種類から選びます。</p></div></li>
+        <li><span>2</span><div><b>色と形を決める</b><p>色、大きさ、太さ、密度を変えると、その場で結果が更新されます。</p></div></li>
+        <li><span>3</span><div><b>用途に合わせて保存</b><p>1枚絵は指定サイズPNG、繰り返す背景はループ用タイルPNGを選びます。</p></div></li>
+      </ol>
+    </section>
+
+    <section class="pm-faq" aria-labelledby="faq-title">
+      <p class="pm-eyebrow">FAQ</p>
+      <h2 id="faq-title">よくある質問</h2>
+      <details><summary>シームレスパターンとは？</summary><p>画像の上下左右を並べても境目がつながる背景です。Webサイト、配信画面、同人誌、バナーなどに繰り返して使えます。</p></details>
+      <details><summary>繰り返す場合はどのPNGを使いますか？</summary><p>ループ用タイルPNGを使います。1×はWeb背景、2×・4×は高解像度素材向けです。指定サイズPNGは、そのまま使える1枚絵です。</p></details>
+      <details><summary>IllustratorやPhotoshopでも使えますか？</summary><p>使えます。タイルPNGをIllustratorのスウォッチへ登録するか、Photoshopの「パターンを定義」で読み込んでください。</p></details>
+      <details><summary>作った画像は外部へ送信されますか？</summary><p>送信しません。生成とPNG保存は端末のブラウザ内で完結します。</p></details>
+      <details><summary>CSSコピーは何に使えますか？</summary><p>Webページの背景へ、そのまま貼り付けて使えます。パターン画像はCSS内のデータとして含まれます。</p></details>
+    </section>
+  </main>
+  <footer class="repo-footer"><span>MIT licensed browser tools.</span><nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav></footer>
+</body>
+</html>
