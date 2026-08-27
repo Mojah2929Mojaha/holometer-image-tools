@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI画像のカラーパレット抽出・整理</title>
+  <meta name="description" content="AI画像に増えた微妙な近似色を整理し、複数画像から共通の4色・8色・16色・32色パレットを作る無料Webツール。GPL・ASE・PNG・CSSで保存できます。">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#e64d2e">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="stylesheet" href="../assets/open-source.css">
+  <link rel="stylesheet" href="./styles.css?v=20260827-originalpreview2">
+  <script src="../pixel-maker/vendor/fflate.js?v=0.8.2" defer></script>
+  <script src="./engine.js?v=20260827-1" defer></script>
+  <script src="./app.js?v=20260827-2" defer></script>
+</head>
+<body class="hm-tool-shell palette-shell">
+  <header class="repo-header hm-tool-header">
+    <a class="repo-brand hm-tool-brand" href="../">Holometer Image Tools</a>
+    <nav class="repo-nav hm-tool-nav" aria-label="ツールを切り替える">
+      <a href="../pixel-maker/">ドット絵</a>
+      <a href="../pixel-mosaic/">モザイク</a>
+      <a href="../color-cleaner/">色整理</a>
+      <a aria-current="page" href="./">パレット</a>
+      <a href="../video-frame-tool/">動画・連番</a>
+      <a href="../pattern-maker/">パターン</a>
+      <a href="../splash-maker/">スプラッシュ</a>
+      <a href="../sprite-sheet-fixer/">スプライト</a>
+      <a href="../gb-studio-converter/">GB Studio</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="palette-hero" aria-labelledby="page-title">
+      <div>
+        <p>PIXEL PALETTE WORKBENCH</p>
+        <h1 id="page-title">似た色を減らす。<br><span>必要な色は残す。</span></h1>
+      </div>
+      <p>AI画像の色ノイズを整理し、複数素材で共有できるパレットへ。</p>
+    </section>
+
+    <section class="palette-workspace" aria-label="パレット抽出・整理ツール">
+      <section class="palette-preview" aria-labelledby="preview-title">
+        <div class="palette-panel-head">
+          <div><span>COMPARE</span><h2 id="preview-title">元画像と整理後</h2></div>
+          <select id="previewImageInput" aria-label="プレビューする画像" hidden></select>
+        </div>
+        <div class="palette-stage" id="stage">
+          <button class="palette-empty" id="emptyButton" type="button">
+            <span>16</span><strong>画像を選ぶ</strong><small>PNG・JPG・WebP / 複数選択可</small>
+          </button>
+          <div class="palette-canvas-stack" id="canvasStack" hidden>
+            <canvas id="sourceCanvas" aria-label="元画像"></canvas>
+            <canvas id="resultCanvas" aria-label="パレット整理後"></canvas>
+            <span class="palette-split-line" aria-hidden="true"></span>
+          </div>
+        </div>
+        <label class="palette-compare" id="compareControl" hidden>
+          <span>元画像</span><input id="compareInput" type="range" min="0" max="100" value="50" aria-label="元画像と整理後の比較位置"><span>整理後</span>
+        </label>
+        <p class="palette-status" id="status" aria-live="polite">画像処理はブラウザ内だけで行います。</p>
+        <dl class="palette-stats" id="stats" hidden>
+          <div><dt>画像</dt><dd id="imageStat">0枚</dd></div>
+          <div><dt>採取した色</dt><dd id="sourceColorStat">0色</dd></div>
+          <div><dt>使用パレット</dt><dd id="paletteStat">0色</dd></div>
+          <div><dt>置換画素</dt><dd id="changedStat">0%</dd></div>
+        </dl>
+      </section>
+
+      <section class="palette-settings" aria-labelledby="settings-title">
+        <div class="palette-panel-head">
+          <div><span>SETTINGS</span><h2 id="settings-title">色を整理する</h2></div>
+          <button class="palette-reset" id="resetButton" type="button" disabled>リセット</button>
+        </div>
+
+        <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
+        <div class="palette-file-actions">
+          <button class="palette-file" id="fileButton" type="button"><b>01</b><span><strong>画像を選ぶ</strong><small>最大20枚・合計1200万画素</small></span></button>
+          <button class="palette-file palette-file--demo" id="demoButton" type="button"><b>DEMO</b><span><strong>サンプル</strong><small>近似色ノイズを含む画像</small></span></button>
+        </div>
+
+        <fieldset class="palette-fieldset" id="settingsFieldset" disabled>
+          <legend>02　近似色のまとめ方</legend>
+          <div class="palette-strength" role="radiogroup" aria-label="色の判定">
+            <label><input type="radio" name="strength" value="careful"><span><b>慎重</b><small>細かな色差を残す</small></span></label>
+            <label><input type="radio" name="strength" value="standard" checked><span><b>標準</b><small>AI色ノイズ向け</small></span></label>
+            <label><input type="radio" name="strength" value="strong"><span><b>強め</b><small>広めにまとめる</small></span></label>
+          </div>
+          <div class="palette-select-grid">
+            <label><span>パレット数</span><select id="colorCountInput"><option value="4">4色</option><option value="8">8色</option><option value="16" selected>16色</option><option value="32">32色</option></select></label>
+            <label><span>表示順</span><select id="orderInput"><option value="usage" selected>使用量が多い順</option><option value="lightness">暗い順</option><option value="hue">色相順</option></select></label>
+          </div>
+          <button class="palette-primary" id="rebuildButton" type="button">この条件でパレットを作り直す</button>
+        </fieldset>
+      </section>
+    </section>
+
+    <section class="palette-editor" id="paletteSection" aria-labelledby="palette-title" hidden>
+      <div class="palette-section-head">
+        <div><p>EDIT</p><h2 id="palette-title">残す色を決める</h2></div>
+        <output id="activeColorCount">0色</output>
+      </div>
+      <p>色をクリックして変更できます。「使う」を外すと、残った色へ自動で割り当て直します。</p>
+      <div class="palette-swatches" id="swatches"></div>
+    </section>
+
+    <section class="palette-export" id="exportSection" aria-labelledby="export-title" hidden>
+      <div>
+        <p>EXPORT</p><h2 id="export-title">画像とパレットを保存</h2>
+        <span>複数画像は同じパレットで整理し、ZIPへまとめます。</span>
+      </div>
+      <div class="palette-export-controls">
+        <div class="palette-copy-row">
+          <select id="copyFormatInput" aria-label="コピーする色コード形式"><option value="hex">HEX</option><option value="rgb">RGB</option><option value="css">CSS変数</option></select>
+          <button class="palette-secondary" id="copyButton" type="button">色コードをコピー</button>
+        </div>
+        <div class="palette-export-actions">
+          <button class="palette-primary" id="imageExportButton" type="button">整理後PNGを保存</button>
+          <button class="palette-secondary" id="gplButton" type="button">GPL</button>
+          <button class="palette-secondary" id="aseButton" type="button">ASE</button>
+          <button class="palette-secondary" id="palettePngButton" type="button">パレットPNG</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="palette-guide" aria-labelledby="guide-title">
+      <p>WHY</p><h2 id="guide-title">色数を減らすだけではありません</h2>
+      <div>
+        <article><b>近似色を先に整理</b><p>AI画像特有の微妙なRGB差へ、代表色を使い切らないようにします。</p></article>
+        <article><b>小さい色も目で判断</b><p>目や装飾など必要な色は、使用率だけで自動削除せず手動で残せます。</p></article>
+        <article><b>複数素材を同じ色へ</b><p>選んだ全画像から一つのパレットを作り、ゲーム内の色味を揃えます。</p></article>
+      </div>
+    </section>
+  </main>
+  <footer class="repo-footer">
+    <span>MIT licensed browser tools.</span>
+    <nav><a href="../">All tools</a><a href="https://github.com/Mojah2929Mojaha/holometer-image-tools">Source</a><a href="https://holometer.net/tools/">Live site</a></nav>
+  </footer>
+</body>
+</html>

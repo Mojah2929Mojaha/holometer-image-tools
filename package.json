@@ -4,7 +4,7 @@
   "private": true,
   "description": "Open-source browser image tools from Holometer",
   "scripts": {
-    "test": "node tests/repository-smoke.mjs && node tests/test_original_preview_sources.mjs && node tests/test_color_cleaner_load_race.mjs && node tests/test_pixel_sampling_modes.mjs && node tests/test_pattern_maker.mjs && node tests/test_gb_studio_converter.mjs && node tests/test_sprite_sheet_fixer.mjs && node tests/test_splash_engine.mjs"
+    "test": "node tests/repository-smoke.mjs && node tests/test_original_preview_sources.mjs && node tests/test_color_cleaner_load_race.mjs && node tests/test_pixel_palette.mjs && node tests/test_pixel_sampling_modes.mjs && node tests/test_pattern_maker.mjs && node tests/test_gb_studio_converter.mjs && node tests/test_sprite_sheet_fixer.mjs && node tests/test_splash_engine.mjs"
   },
   "engines": {
     "node": ">=20"

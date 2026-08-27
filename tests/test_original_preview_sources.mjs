@@ -45,4 +45,10 @@ assert.doesNotMatch(gbApp, /putPixels\(sourceContext, elements\.sourceCanvas, so
 assert.match(gbCss, /#sourceCanvas[^}]*image-rendering: auto;/u, "GB Studio does not pixelate the original comparison canvas in CSS");
 assert.match(gbCss, /\.bridge-empty\[hidden\][^}]*display: none !important;/u, "GB Studio hides the empty state after an image is loaded");
 
+const paletteApp = await source("pixel-palette/app.js");
+const paletteCss = await source("pixel-palette/styles.css");
+assert.match(paletteApp, /imageDataToCanvas\(source, elements\.sourceCanvas\);/u, "Pixel Palette draws the untouched source buffer into its original view");
+assert.match(paletteApp, /imageDataToCanvas\(result, elements\.resultCanvas\);/u, "Pixel Palette keeps the mapped result on a separate canvas");
+assert.match(paletteCss, /#sourceCanvas[^}]*image-rendering: auto;/u, "Pixel Palette does not pixelate the original comparison canvas in CSS");
+
 console.log("original preview source guards: ok");

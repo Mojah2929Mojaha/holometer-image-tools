@@ -4,7 +4,7 @@ No third-party photographs, generated sample sheets or fonts are included.
 
 ## fflate 0.8.2
 
-- Used by the Pixel Maker and Sprite Sheet Fixer ZIP workflows.
+- Used by the Pixel Maker, Pixel Palette and Sprite Sheet Fixer ZIP workflows.
 - License: MIT.
 - Source: <https://github.com/101arrowz/fflate>
 - The vendored notice is retained at `pixel-maker/vendor/fflate.LICENSE.txt`.

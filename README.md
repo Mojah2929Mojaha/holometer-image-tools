@@ -11,6 +11,7 @@ This repository contains browser-first image tools extracted from Holometer. Inp
 | `pixel-maker` | Pixel-grid detection, palette reduction, editing, batch and sprite export | GPL-2.0-or-later |
 | `pixel-mosaic` | Photo-mosaic matching in CIE Lab with duplicate controls and source overlay | MIT |
 | `color-cleaner` | Similar-color merging and target-palette reduction | MIT |
+| `pixel-palette` | Shared-palette extraction, color remapping and GPL/ASE/PNG/CSS export | MIT |
 | `video-frame-tool` | MP4 frame extraction and image-sequence MP4/GIF export | GPL-2.0-or-later |
 | `pattern-maker` | 37 deterministic seamless patterns | MIT |
 | `splash-maker` | Deterministic SVG splash generation | MIT |
@@ -41,6 +42,7 @@ npm test
 - `splash-maker/splash-engine.js` — UMD/CommonJS, deterministic SVG output.
 - `sprite-sheet-fixer/engine.js` — UMD/CommonJS, RGBA frame analysis and repair.
 - `gb-studio-converter/engine.js` — UMD/CommonJS, RGBA conversion and diagnostics.
+- `pixel-palette/engine.js` — UMD/CommonJS, OKLab palette extraction, remapping and palette export.
 - `color-cleaner/engine.js` and `pixel-maker/palette-engine.js` — browser globals used by their demos.
 
 The demos use Canvas, Blob, File, Worker and `createImageBitmap`. No selected image is uploaded. The video tools fetch `@ffmpeg/ffmpeg`, the GPL-licensed `@ffmpeg/core` WebAssembly runtime, and JSZip from the hosts listed in `THIRD_PARTY_NOTICES.md`.
