@@ -17,9 +17,11 @@
   let level = "soft";
   let loopCount = 1;
   let targetColors = 32;
-  let currentUrl = "";
+  let sourceObjectUrl = "";
+  let originalPreviewObjectUrl = "";
   let currentName = "image";
   let renderToken = 0;
+  let loadRequestId = 0;
   const MAX_FILE_BYTES = 20 * 1024 * 1024;
   const MAX_PIXELS = 24_000_000;
   const FLAT_FILL_MAX_PIXELS = 12_000_000;
@@ -125,22 +127,27 @@
   }
 
   function load(file) {
+    const requestId = ++loadRequestId;
     if (!file || !file.type.startsWith("image/")) { status.textContent = "Choose an image file."; return; }
     if (file.size > MAX_FILE_BYTES) { status.textContent = "Choose an image no larger than 20MB."; return; }
     setBusy(true, "Loading image…");
     const url = URL.createObjectURL(file);
     const image = new Image();
     image.onload = async () => {
+      if (requestId !== loadRequestId) { URL.revokeObjectURL(url); return; }
       if (image.naturalWidth * image.naturalHeight > MAX_PIXELS) {
         URL.revokeObjectURL(url);
         setBusy(false, "Choose an image up to 24 megapixels. The tool does not resize images.");
         return;
       }
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      currentUrl = url;
+      const originalUrl = URL.createObjectURL(file);
+      if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+      if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
+      sourceObjectUrl = url;
+      originalPreviewObjectUrl = originalUrl;
       source = image;
       currentName = file.name.replace(/\.[^.]+$/, "") || "image";
-      originalPreview.src = url;
+      originalPreview.src = originalUrl;
       selectButton.hidden = true;
       changeButton.hidden = false;
       canvasWrap.hidden = false;
@@ -151,7 +158,10 @@
         setBusy(false, "An error occurred. Try another image.");
       }
     };
-    image.onerror = () => { URL.revokeObjectURL(url); setBusy(false, "Could not load the image."); };
+    image.onerror = () => {
+      URL.revokeObjectURL(url);
+      if (requestId === loadRequestId) setBusy(false, "Could not load the image.");
+    };
     image.src = url;
   }
 
@@ -205,5 +215,8 @@
     }));
   });
 
-  window.addEventListener("beforeunload", () => { if (currentUrl) URL.revokeObjectURL(currentUrl); });
+  window.addEventListener("beforeunload", () => {
+    if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
+  });
 })();

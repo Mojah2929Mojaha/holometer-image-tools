@@ -193,6 +193,8 @@ main,
   overflow: hidden;
   isolation: isolate;
 }
+.bridge-canvas-wrap[hidden],
+.bridge-empty[hidden] { display: none !important; }
 .bridge-canvas-wrap canvas {
   grid-area: 1 / 1;
   max-width: calc(100% - 48px);
@@ -206,7 +208,7 @@ main,
   image-rendering: crisp-edges;
   box-shadow: 0 10px 36px rgba(16,36,58,.16);
 }
-#sourceCanvas { z-index: 2; clip-path: inset(0 50% 0 0); }
+#sourceCanvas { z-index: 2; clip-path: inset(0 50% 0 0); image-rendering: auto; }
 #outputCanvas { z-index: 1; }
 .bridge-compare-line {
   position: absolute;

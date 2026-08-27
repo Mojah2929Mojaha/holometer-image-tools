@@ -212,6 +212,8 @@
   const uniqueTilesStat = document.getElementById("uniqueTilesStat");
   let sourceImage = null;
   let sourceObjectUrl = "";
+  // Keep the original preview independent from the converter's working URL.
+  let originalPreviewObjectUrl = "";
   let activeStyle = DEFAULT_STYLE;
   let previewMode = "after";
   let dither = "off";
@@ -4074,6 +4076,8 @@
       resetEditorState(false);
       sourceObjectUrl = candidateUrl;
       sourceImage = candidateImage;
+      const originalCandidateUrl = URL.createObjectURL(file);
+      originalPreview.src = originalCandidateUrl;
       changeImageButton.textContent = "Choose another image or ZIP";
       resetButton.disabled = false;
       try {
@@ -4081,6 +4085,7 @@
       } catch (error) {
         console.error("[PIXEL MAKER LOAD RENDER]", error);
         URL.revokeObjectURL(candidateUrl);
+        URL.revokeObjectURL(originalCandidateUrl);
         sourceObjectUrl = previous.sourceObjectUrl;
         sourceImage = previous.sourceImage;
         editor.mode = previous.mode;
@@ -4128,7 +4133,8 @@
         setStatus(previousUsable ? "Could not convert the new image, so the previous image was preserved." : "Could not convert the image. Try another file.", true);
         return;
       }
-      originalPreview.src = candidateUrl;
+      if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
+      originalPreviewObjectUrl = originalCandidateUrl;
       setPreviewMode("after", false);
       if (previous.sourceObjectUrl) URL.revokeObjectURL(previous.sourceObjectUrl);
       isLoadingImage = false;
@@ -4156,7 +4162,9 @@
     window.cancelAnimationFrame(renderFrame);
     renderFrame = 0;
     if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
     sourceObjectUrl = "";
+    originalPreviewObjectUrl = "";
     sourceImage = null;
     originalPreview.removeAttribute("src");
     setPreviewMode("after", false);
@@ -4997,6 +5005,7 @@
   });
   window.addEventListener("pagehide", () => {
     if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
     if (referenceObjectUrl) URL.revokeObjectURL(referenceObjectUrl);
   });
 

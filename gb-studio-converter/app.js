@@ -46,6 +46,8 @@
   };
   const outputContext = elements.outputCanvas.getContext("2d", { alpha: true });
   const sourceContext = elements.sourceCanvas.getContext("2d", { alpha: true });
+  const previewScratchCanvas = document.createElement("canvas");
+  const previewScratchContext = previewScratchCanvas.getContext("2d", { alpha: true });
   const previewButtons = [...document.querySelectorAll("[data-preview]")];
   const modeButtons = [...elements.modeGrid.querySelectorAll("[data-mode]")];
   const statLabels = [...elements.resultStats.querySelectorAll("span")];
@@ -76,6 +78,76 @@
     const data = context.createImageData(image.width, image.height);
     data.data.set(image.data);
     context.putImageData(data, 0, 0);
+  }
+
+  function loadPreviewScratch(image) {
+    putPixels(previewScratchContext, previewScratchCanvas, image);
+  }
+
+  function drawContainedSource(context, image, sourceRect, targetRect) {
+    loadPreviewScratch(image);
+    const sourceWidth = sourceRect.width;
+    const sourceHeight = sourceRect.height;
+    const scale = Math.min(targetRect.width / sourceWidth, targetRect.height / sourceHeight);
+    const width = sourceWidth * scale;
+    const height = sourceHeight * scale;
+    const x = targetRect.x + (targetRect.width - width) / 2;
+    const y = targetRect.y + (targetRect.height - height) / 2;
+    context.drawImage(
+      previewScratchCanvas,
+      sourceRect.x,
+      sourceRect.y,
+      sourceWidth,
+      sourceHeight,
+      x,
+      y,
+      width,
+      height
+    );
+  }
+
+  function originalFrameSources(frameCount) {
+    if (sources.length === 1 && frameCount > 1 && sources[0].width / frameCount >= sources[0].height * 0.72) {
+      return Array.from({ length: frameCount }, (_, index) => {
+        const startX = Math.round(index * sources[0].width / frameCount);
+        const endX = Math.round((index + 1) * sources[0].width / frameCount);
+        return {
+          image: sources[0],
+          rect: { x: startX, y: 0, width: Math.max(1, endX - startX), height: sources[0].height }
+        };
+      });
+    }
+    return Array.from({ length: frameCount }, (_, index) => {
+      const image = sources[Math.min(index, sources.length - 1)];
+      return { image, rect: { x: 0, y: 0, width: image.width, height: image.height } };
+    });
+  }
+
+  function drawOriginalPreview(converted) {
+    const canvas = elements.sourceCanvas;
+    canvas.width = converted.width;
+    canvas.height = converted.height;
+    sourceContext.clearRect(0, 0, canvas.width, canvas.height);
+    sourceContext.imageSmoothingEnabled = true;
+    sourceContext.imageSmoothingQuality = "high";
+
+    if (mode === "background") {
+      const image = sources[0];
+      loadPreviewScratch(image);
+      const fit = elements.backgroundFit.value === "contain" ? "contain" : "cover";
+      const scale = fit === "contain"
+        ? Math.min(canvas.width / image.width, canvas.height / image.height)
+        : Math.max(canvas.width / image.width, canvas.height / image.height);
+      const width = image.width * scale;
+      const height = image.height * scale;
+      sourceContext.drawImage(previewScratchCanvas, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+      return;
+    }
+
+    const frames = originalFrameSources(converted.frameCount);
+    frames.forEach((frame, index) => {
+      drawContainedSource(sourceContext, frame.image, frame.rect, { x: index * 16, y: 0, width: 16, height: 16 });
+    });
   }
 
   function visualScale(width, height) {
@@ -110,9 +182,9 @@
     });
   }
 
-  function showPreview(converted, source) {
+  function showPreview(converted) {
     putPixels(outputContext, elements.outputCanvas, converted);
-    putPixels(sourceContext, elements.sourceCanvas, source);
+    drawOriginalPreview(converted);
     const scale = visualScale(converted.width, converted.height);
     const cssWidth = converted.width * scale;
     const cssHeight = converted.height * scale;
@@ -226,7 +298,7 @@
       const converted = mode === "background" ? backgroundResult() : mode === "sprite" ? spriteResult() : actorResult();
       if (sequence !== renderSequence) return;
       result = converted;
-      showPreview(result, result.source);
+      showPreview(result);
       updateResultDetails();
     } catch (error) {
       console.error(error);

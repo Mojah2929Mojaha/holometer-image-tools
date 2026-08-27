@@ -215,6 +215,9 @@
   const uniqueTilesStat = document.getElementById("uniqueTilesStat");
   let sourceImage = null;
   let sourceObjectUrl = "";
+  // Keep the before view independent from the image used by the converter.
+  // Rendering may replace or release its working URL, but never the upload preview.
+  let originalPreviewObjectUrl = "";
   let activeStyle = DEFAULT_STYLE;
   let previewMode = "after";
   let dither = "off";
@@ -4212,6 +4215,8 @@
       resetEditorState(false);
       sourceObjectUrl = candidateUrl;
       sourceImage = candidateImage;
+      const originalCandidateUrl = URL.createObjectURL(file);
+      originalPreview.src = originalCandidateUrl;
       changeImageButton.textContent = "別の画像・ZIPを選ぶ";
       resetButton.disabled = false;
       try {
@@ -4219,6 +4224,7 @@
       } catch (error) {
         console.error("[PIXEL MAKER LOAD RENDER]", error);
         URL.revokeObjectURL(candidateUrl);
+        URL.revokeObjectURL(originalCandidateUrl);
         sourceObjectUrl = previous.sourceObjectUrl;
         sourceImage = previous.sourceImage;
         editor.mode = previous.mode;
@@ -4266,7 +4272,8 @@
         setStatus(previousUsable ? "新しい画像を変換できなかったため、前の画像を残しました。" : "画像を変換できませんでした。別の画像をお試しください。", true);
         return;
       }
-      originalPreview.src = candidateUrl;
+      if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
+      originalPreviewObjectUrl = originalCandidateUrl;
       setPreviewMode("after", false);
       if (previous.sourceObjectUrl) URL.revokeObjectURL(previous.sourceObjectUrl);
       isLoadingImage = false;
@@ -4294,7 +4301,9 @@
     window.cancelAnimationFrame(renderFrame);
     renderFrame = 0;
     if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
     sourceObjectUrl = "";
+    originalPreviewObjectUrl = "";
     sourceImage = null;
     originalPreview.removeAttribute("src");
     setPreviewMode("after", false);
@@ -5142,6 +5151,7 @@
   });
   window.addEventListener("pagehide", () => {
     if (sourceObjectUrl) URL.revokeObjectURL(sourceObjectUrl);
+    if (originalPreviewObjectUrl) URL.revokeObjectURL(originalPreviewObjectUrl);
     if (referenceObjectUrl) URL.revokeObjectURL(referenceObjectUrl);
   });
 
